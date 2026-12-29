@@ -1,6 +1,6 @@
 {
-  "name": "Family Quest Board",
-  "short_name": "Family Quest",
+  "name": "Children Behaviour Management",
+  "short_name": "Behaviour",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

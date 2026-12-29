@@ -1,4 +1,4 @@
-const CACHE = "family-quest-static-v1";
+const CACHE = "children-behaviour-static-v2";
 const STATIC_ASSETS = [
   "./manifest.webmanifest",
   "./favicon.png",

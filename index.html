@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#7c3cff">
-    <title>Family Quest Board</title>
+    <title>Children Behaviour Management</title>
+    <meta name="apple-mobile-web-app-title" content="Behaviour">
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" href="./favicon.png" type="image/png">
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -623,12 +624,12 @@
     <main class="app-shell">
 
         <section class="hero">
-            <div class="eyebrow">Family Quest Board</div>
-            <h1>Points, Power-ups & Plot Twists</h1>
+            <div class="eyebrow">Children Behaviour Management</div>
+            <h1>Children Behaviour Management</h1>
             <p class="subtitle" id="heroSubtitle">
-                Track the little wins, brave choices, funny moments, and consequence points.
+                Points, agreements and progress.
             </p>
-            <button id="installButton" class="install-button" type="button" hidden>Install app</button>
+            <button id="installButton" class="install-button" type="button" hidden>Install Children Behaviour Management</button>
         </section>
 
         <nav class="tabs" aria-label="Main sections">
@@ -1053,8 +1054,8 @@
             filter.value = [...filter.options].some(opt => opt.value === currentFilter) ? currentFilter : "all";
             const names = activeChildren().map(child => child.name);
             document.getElementById("heroSubtitle").textContent = names.length
-                ? `Track the little wins, brave choices, funny moments, and consequence points for ${names.join(" and ")}.`
-                : "Track the little wins, brave choices, funny moments, and consequence points.";
+                ? `Points, agreements and progress for ${names.join(" and ")}.`
+                : "Points, agreements and progress.";
         }
         function requireClient() {
             if (!supabaseClient) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate simple Family Quest PNG icons with the Python standard library."""
+"""Generate simple Children Behaviour Management PNG icons with the Python standard library."""
 
 import struct
 import zlib
@@ -51,19 +51,19 @@ def fill_rect(pixels, size, x0, y0, x1, y1, color):
 
 def draw_letter(pixels, size, letter, x, y, scale, color):
     glyphs = {
-        "F": [
-            "11111",
-            "10000",
-            "11110",
-            "10000",
-            "10000",
-        ],
-        "Q": [
-            "01110",
-            "10001",
-            "10001",
-            "10011",
+        "C": [
             "01111",
+            "10000",
+            "10000",
+            "10000",
+            "01111",
+        ],
+        "B": [
+            "11110",
+            "10001",
+            "11110",
+            "10001",
+            "11110",
         ],
     }
     for row, line in enumerate(glyphs[letter]):
@@ -94,8 +94,8 @@ def make_icon(size, maskable=False):
     scale = max(2, size // 28)
     text_w = 11 * scale
     text_h = 5 * scale
-    draw_letter(pixels, size, "F", cx - text_w // 2, cy - text_h // 2 + size // 18, scale, WHITE)
-    draw_letter(pixels, size, "Q", cx - text_w // 2 + 6 * scale, cy - text_h // 2 + size // 18, scale, WHITE)
+    draw_letter(pixels, size, "C", cx - text_w // 2, cy - text_h // 2 + size // 18, scale, WHITE)
+    draw_letter(pixels, size, "B", cx - text_w // 2 + 6 * scale, cy - text_h // 2 + size // 18, scale, WHITE)
     return pixels
 
 
