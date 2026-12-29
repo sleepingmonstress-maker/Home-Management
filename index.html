@@ -999,14 +999,19 @@
             const w = 96;
             const h = 28;
             const padPx = 3;
-            const points = ratings.map((rating, index) => {
+            const coords = ratings.map((rating, index) => {
                 const x = ratings.length === 1
                     ? w / 2
                     : padPx + index * (w - padPx * 2) / (ratings.length - 1);
                 const y = padPx + (5 - rating) * (h - padPx * 2) / 4;
-                return `${x},${y}`;
-            }).join(" ");
-            return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline fill="none" stroke="#7c3cff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${points}"></polyline></svg>`;
+                return { x, y };
+            });
+            const points = coords.map(pt => `${pt.x},${pt.y}`).join(" ");
+            const dots = coords.map(pt => `<circle cx="${pt.x}" cy="${pt.y}" r="2.6" fill="#7c3cff"></circle>`).join("");
+            const line = ratings.length > 1
+                ? `<polyline fill="none" stroke="#7c3cff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${points}"></polyline>`
+                : "";
+            return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${line}${dots}</svg>`;
         }
 
         function trendInfo(ratings) {
@@ -1039,6 +1044,7 @@
 
         function switchTab(tab) {
             currentTab = tab;
+            setPageMessage("", false);
             document.querySelectorAll(".tab").forEach(btn => {
                 btn.classList.toggle("active", btn.dataset.tab === tab);
             });
