@@ -553,6 +553,18 @@
             margin: 0;
         }
 
+        .schema-notice {
+            color: #5a27d9;
+            font-weight: 800;
+            background: #f1ecff;
+            padding: 12px 14px;
+            border-radius: 16px;
+        }
+
+        input[type="file"] {
+            padding: 12px;
+        }
+
         details.nested {
             margin-top: 10px;
         }
@@ -613,6 +625,7 @@
             <button type="button" class="tab" data-tab="progress">Progress</button>
         </nav>
 
+        <p id="schemaNotice" class="schema-notice" role="status" hidden style="margin: 0 0 16px;"></p>
         <p id="pageMessage" role="status" aria-live="polite" hidden style="margin: 0 0 16px;"></p>
 
         <div id="tab-points" class="tab-panel">
@@ -795,6 +808,17 @@
             </section>
         </div>
 
+        <section class="card">
+            <h2>Settings / Backup</h2>
+            <p class="muted">Export a JSON backup, or restore from a backup file. Import updates rows with the same id.</p>
+            <button id="exportButton" type="button">Export all data</button>
+            <div class="form-group" style="margin-top: 18px;">
+                <label for="importFile">Import backup</label>
+                <input type="file" id="importFile" accept="application/json,.json">
+            </div>
+            <button id="importButton" type="button" class="btn-ghost">Import backup</button>
+        </section>
+
     </main>
 
     <div id="editModal" class="modal-backdrop" hidden>
@@ -843,6 +867,184 @@
                 { global: { fetch: fetchWithTimeout } }
             );
         }
+
+        const APP_SCHEMA_VERSION = 2;
+
+        // All database reads and writes go through this object.
+        // To move off Supabase, rewrite only this store and keep the rest of the app unchanged.
+        const TABLES = {
+            points: "hm_points_log",
+            agreements: "hm_agreements",
+            indicators: "hm_indicators",
+            indicator_checkins: "hm_indicator_checkins",
+            breaches: "hm_breaches",
+            meta: "hm_meta"
+        };
+
+        const COLUMNS = {
+            points: ["id", "created_at", "child_name", "points", "remarks"],
+            agreements: ["id", "created_at", "child_name", "title", "details", "agreed_on", "review_on", "status"],
+            indicators: ["id", "created_at", "child_name", "name", "kind", "description", "target", "agreement_id", "archived"],
+            indicator_checkins: ["id", "created_at", "indicator_id", "checkin_date", "rating", "note"],
+            breaches: ["id", "created_at", "child_name", "occurred_on", "agreement_id", "indicator_id", "what_happened", "way_forward", "follow_up_agreement_id"]
+        };
+
+        function pickColumns(collection, row) {
+            const allowed = COLUMNS[collection] || [];
+            const out = {};
+            allowed.forEach(key => {
+                if (row && Object.prototype.hasOwnProperty.call(row, key) && row[key] !== undefined) {
+                    out[key] = row[key];
+                }
+            });
+            return out;
+        }
+
+        function normalizeRow(collection, row) {
+            const src = row && typeof row === "object" ? row : {};
+            if (collection === "points") {
+                return {
+                    id: src.id,
+                    created_at: src.created_at || null,
+                    child_name: src.child_name || "",
+                    points: Number(src.points) || 0,
+                    remarks: src.remarks || ""
+                };
+            }
+            if (collection === "agreements") {
+                return {
+                    id: src.id,
+                    created_at: src.created_at || null,
+                    child_name: src.child_name || "",
+                    title: src.title || "Untitled agreement",
+                    details: src.details || "",
+                    agreed_on: src.agreed_on || "",
+                    review_on: src.review_on || null,
+                    status: src.status || "active"
+                };
+            }
+            if (collection === "indicators") {
+                return {
+                    id: src.id,
+                    created_at: src.created_at || null,
+                    child_name: src.child_name || "",
+                    name: src.name || "Untitled indicator",
+                    kind: src.kind === "attitudinal" ? "attitudinal" : "behavioural",
+                    description: src.description || "",
+                    target: src.target || "",
+                    agreement_id: src.agreement_id || null,
+                    archived: !!src.archived
+                };
+            }
+            if (collection === "indicator_checkins") {
+                const rating = Number(src.rating);
+                return {
+                    id: src.id,
+                    created_at: src.created_at || null,
+                    indicator_id: src.indicator_id || null,
+                    checkin_date: src.checkin_date || "",
+                    rating: rating >= 1 && rating <= 5 ? rating : 3,
+                    note: src.note || ""
+                };
+            }
+            if (collection === "breaches") {
+                return {
+                    id: src.id,
+                    created_at: src.created_at || null,
+                    child_name: src.child_name || "",
+                    occurred_on: src.occurred_on || "",
+                    agreement_id: src.agreement_id || null,
+                    indicator_id: src.indicator_id || null,
+                    what_happened: src.what_happened || "",
+                    way_forward: src.way_forward || "",
+                    follow_up_agreement_id: src.follow_up_agreement_id || null
+                };
+            }
+            return src;
+        }
+
+        const store = {
+            async list(collection, filters = {}) {
+                if (!supabaseClient) return { data: [], error: { message: "no client" } };
+                let query = supabaseClient.from(TABLES[collection]).select("*");
+                if (filters.eq) {
+                    Object.keys(filters.eq).forEach(key => {
+                        query = query.eq(key, filters.eq[key]);
+                    });
+                }
+                if (filters.orderBy) {
+                    query = query.order(filters.orderBy, { ascending: filters.ascending !== false });
+                }
+                const { data, error } = await query;
+                return {
+                    data: (data || []).map(row => normalizeRow(collection, row)),
+                    error
+                };
+            },
+
+            async insert(collection, row) {
+                if (!supabaseClient) return { data: null, error: { message: "no client" } };
+                const payload = pickColumns(collection, row);
+                delete payload.id;
+                const { data, error } = await supabaseClient
+                    .from(TABLES[collection])
+                    .insert([payload])
+                    .select("*")
+                    .single();
+                return { data: data ? normalizeRow(collection, data) : null, error };
+            },
+
+            async update(collection, id, patch) {
+                if (!supabaseClient) return { data: null, error: { message: "no client" } };
+                const payload = pickColumns(collection, patch);
+                delete payload.id;
+                const { data, error } = await supabaseClient
+                    .from(TABLES[collection])
+                    .update(payload)
+                    .eq("id", id)
+                    .select("*")
+                    .maybeSingle();
+                return { data: data ? normalizeRow(collection, data) : null, error };
+            },
+
+            async remove(collection, id) {
+                if (!supabaseClient) return { error: { message: "no client" } };
+                const { error } = await supabaseClient
+                    .from(TABLES[collection])
+                    .delete()
+                    .eq("id", id);
+                return { error };
+            },
+
+            async removeAll(collection) {
+                if (!supabaseClient) return { error: { message: "no client" } };
+                const { error } = await supabaseClient
+                    .from(TABLES[collection])
+                    .delete()
+                    .not("created_at", "is", null);
+                return { error };
+            },
+
+            async upsert(collection, rows) {
+                if (!supabaseClient) return { error: { message: "no client" } };
+                const payload = (rows || []).map(row => pickColumns(collection, normalizeRow(collection, row)));
+                if (!payload.length) return { error: null };
+                const { error } = await supabaseClient
+                    .from(TABLES[collection])
+                    .upsert(payload, { onConflict: "id" });
+                return { error };
+            },
+
+            async getMeta(key) {
+                if (!supabaseClient) return { data: null, error: { message: "no client" } };
+                const { data, error } = await supabaseClient
+                    .from(TABLES.meta)
+                    .select("key, value, updated_at")
+                    .eq("key", key)
+                    .maybeSingle();
+                return { data, error };
+            }
+        };
 
         function friendlyDbError() {
             return "Could not reach the points database. It may be paused or your connection may be offline. Your saved logs are not deleted. Please try again later.";
@@ -1107,10 +1309,10 @@
             }
 
             try {
-                const { data, error } = await supabaseClient
-                    .from("behavior_log")
-                    .select("*")
-                    .order("created_at", { ascending: false });
+                const { data, error } = await store.list("points", {
+                    orderBy: "created_at",
+                    ascending: false
+                });
 
                 if (error) {
                     console.error("Error loading logs.", error);
@@ -1224,15 +1426,11 @@
             submitButton.textContent = "Saving...";
 
             try {
-                const { error } = await supabaseClient
-                    .from("behavior_log")
-                    .insert([
-                        {
-                            child_name: child_name,
-                            points: points,
-                            remarks: remarks
-                        }
-                    ]);
+                const { error } = await store.insert("points", {
+                    child_name: child_name,
+                    points: points,
+                    remarks: remarks
+                });
 
                 if (error) {
                     console.error("Insert error:", error);
@@ -1276,10 +1474,7 @@
             resetButton.textContent = "Resetting...";
 
             try {
-                const { error } = await supabaseClient
-                    .from("behavior_log")
-                    .delete()
-                    .not("created_at", "is", null);
+                const { error } = await store.removeAll("points");
 
                 if (error) {
                     console.error("Reset error:", error);
@@ -1311,10 +1506,10 @@
 
             try {
                 const [agreementsRes, indicatorsRes, checkinsRes, breachesRes] = await Promise.all([
-                    supabaseClient.from("agreements").select("*").order("agreed_on", { ascending: false }),
-                    supabaseClient.from("indicators").select("*").order("created_at", { ascending: true }),
-                    supabaseClient.from("indicator_checkins").select("*").order("checkin_date", { ascending: true }),
-                    supabaseClient.from("breaches").select("*").order("occurred_on", { ascending: false })
+                    store.list("agreements", { orderBy: "agreed_on", ascending: false }),
+                    store.list("indicators", { orderBy: "created_at", ascending: true }),
+                    store.list("indicator_checkins", { orderBy: "checkin_date", ascending: true }),
+                    store.list("breaches", { orderBy: "occurred_on", ascending: false })
                 ]);
 
                 const firstError = agreementsRes.error || indicatorsRes.error || checkinsRes.error || breachesRes.error;
@@ -1726,53 +1921,53 @@
                         setPageMessage("Please fill in child, points, remarks, and date.", true);
                         return;
                     }
-                    ({ error } = await supabaseClient.from("behavior_log").update({
+                    ({ error } = await store.update("points", editing.id, {
                         child_name: document.getElementById("editChild").value,
                         points,
                         remarks,
                         created_at: new Date(dateValue).toISOString()
-                    }).eq("id", editing.id));
+                    }));
                 } else if (editing.type === "agreement") {
                     const title = document.getElementById("editTitle").value.trim();
                     if (!title) {
                         setPageMessage("Please enter a title.", true);
                         return;
                     }
-                    ({ error } = await supabaseClient.from("agreements").update({
+                    ({ error } = await store.update("agreements", editing.id, {
                         child_name: document.getElementById("editChild").value,
                         title,
                         details: document.getElementById("editDetails").value.trim() || null,
                         agreed_on: document.getElementById("editAgreedOn").value,
                         review_on: document.getElementById("editReviewOn").value || null,
                         status: document.getElementById("editStatus").value
-                    }).eq("id", editing.id));
+                    }));
                 } else if (editing.type === "indicator") {
                     const name = document.getElementById("editName").value.trim();
                     if (!name) {
                         setPageMessage("Please enter an indicator name.", true);
                         return;
                     }
-                    ({ error } = await supabaseClient.from("indicators").update({
+                    ({ error } = await store.update("indicators", editing.id, {
                         child_name: document.getElementById("editChild").value,
                         name,
                         kind: document.getElementById("editKind").value,
                         agreement_id: optionalId(document.getElementById("editAgreement").value),
                         target: document.getElementById("editTarget").value.trim() || null,
                         description: document.getElementById("editDescription").value.trim() || null
-                    }).eq("id", editing.id));
+                    }));
                 } else if (editing.type === "checkin") {
-                    ({ error } = await supabaseClient.from("indicator_checkins").update({
+                    ({ error } = await store.update("indicator_checkins", editing.id, {
                         checkin_date: document.getElementById("editDate").value,
                         rating: Number(document.getElementById("editRating").value),
                         note: document.getElementById("editNote").value.trim() || null
-                    }).eq("id", editing.id));
+                    }));
                 } else if (editing.type === "breach") {
                     const what = document.getElementById("editWhat").value.trim();
                     if (!what) {
                         setPageMessage("Please enter what happened.", true);
                         return;
                     }
-                    ({ error } = await supabaseClient.from("breaches").update({
+                    ({ error } = await store.update("breaches", editing.id, {
                         child_name: document.getElementById("editChild").value,
                         occurred_on: document.getElementById("editDate").value,
                         agreement_id: optionalId(document.getElementById("editAgreement").value),
@@ -1780,7 +1975,7 @@
                         what_happened: what,
                         way_forward: document.getElementById("editWay").value.trim() || null,
                         follow_up_agreement_id: optionalId(document.getElementById("editFollowUp").value)
-                    }).eq("id", editing.id));
+                    }));
                 }
 
                 if (error) {
@@ -1804,7 +1999,8 @@
             if (!requireClient()) return;
             if (!confirm(message)) return;
             try {
-                const { error } = await supabaseClient.from(table).delete().eq("id", id);
+                const collection = table === "behavior_log" ? "points" : table;
+                const { error } = await store.remove(collection, id);
                 if (error) {
                     console.error("Delete error:", error);
                     setPageMessage("Delete failed. " + friendlyDbError(), true);
@@ -1829,12 +2025,12 @@
             const noteEl = document.getElementById(`note-${indicatorId}`);
             const note = noteEl ? noteEl.value.trim() : "";
             try {
-                const { error } = await supabaseClient.from("indicator_checkins").insert([{
+                const { error } = await store.insert("indicator_checkins", {
                     indicator_id: indicatorId,
                     checkin_date: todayISO(),
                     rating,
                     note: note || null
-                }]);
+                });
                 if (error) {
                     console.error("Check-in error:", error);
                     setPageMessage("Not saved. " + friendlyDbError(), true);
@@ -1881,14 +2077,14 @@
             const button = document.getElementById("agreementSubmit");
             button.disabled = true;
             try {
-                const { error } = await supabaseClient.from("agreements").insert([{
+                const { error } = await store.insert("agreements", {
                     child_name: document.getElementById("agreementChild").value,
                     title,
                     details: document.getElementById("agreementDetails").value.trim() || null,
                     agreed_on: document.getElementById("agreementAgreedOn").value || todayISO(),
                     review_on: document.getElementById("agreementReviewOn").value || null,
                     status: "active"
-                }]);
+                });
                 if (error) {
                     console.error("Agreement insert error:", error);
                     setPageMessage("Not saved. " + friendlyDbError(), true);
@@ -1924,13 +2120,13 @@
                         setPageMessage("Please enter a follow-up agreement title.", true);
                         return;
                     }
-                    const created = await supabaseClient.from("agreements").insert([{
+                    const created = await store.insert("agreements", {
                         child_name: document.getElementById("breachChild").value,
                         title,
                         details: document.getElementById("followUpDetails").value.trim() || null,
                         agreed_on: todayISO(),
                         status: "active"
-                    }]).select("id").single();
+                    });
                     if (created.error) {
                         console.error("Follow-up agreement error:", created.error);
                         setPageMessage("Not saved. " + friendlyDbError(), true);
@@ -1939,7 +2135,7 @@
                     followUpId = created.data.id;
                 }
 
-                const { error } = await supabaseClient.from("breaches").insert([{
+                const { error } = await store.insert("breaches", {
                     child_name: document.getElementById("breachChild").value,
                     occurred_on: document.getElementById("breachDate").value || todayISO(),
                     agreement_id: optionalId(document.getElementById("breachAgreement").value),
@@ -1947,7 +2143,7 @@
                     what_happened: what,
                     way_forward: document.getElementById("breachWay").value.trim() || null,
                     follow_up_agreement_id: followUpId
-                }]);
+                });
                 if (error) {
                     console.error("Breach insert error:", error);
                     setPageMessage("Not saved. " + friendlyDbError(), true);
@@ -1977,7 +2173,7 @@
                 return;
             }
             try {
-                const { error } = await supabaseClient.from("indicators").insert([{
+                const { error } = await store.insert("indicators", {
                     child_name: indicatorForm.dataset.child,
                     agreement_id: Number(indicatorForm.dataset.agreementId),
                     name,
@@ -1985,7 +2181,7 @@
                     target: indicatorForm.elements.target.value.trim() || null,
                     description: indicatorForm.elements.description.value.trim() || null,
                     archived: false
-                }]);
+                });
                 if (error) {
                     console.error("Indicator insert error:", error);
                     setPageMessage("Not saved. " + friendlyDbError(), true);
@@ -2023,7 +2219,7 @@
                 const item = indicatorsCache.find(row => row.id === id);
                 if (!item) return;
                 try {
-                    const { error } = await supabaseClient.from("indicators").update({ archived: !item.archived }).eq("id", id);
+                    const { error } = await store.update("indicators", id, { archived: !item.archived });
                     if (error) {
                         setPageMessage("Not saved. " + friendlyDbError(), true);
                         return;
@@ -2087,11 +2283,145 @@
             });
         }
 
+        async function checkSchemaVersion() {
+            const notice = document.getElementById("schemaNotice");
+            notice.hidden = true;
+            notice.textContent = "";
+            if (!supabaseClient) return;
+            try {
+                const { data, error } = await store.getMeta("schema_version");
+                if (error || !data || data.value === undefined || data.value === null || data.value === "") {
+                    return;
+                }
+                const dbVersion = Number(data.value);
+                if (Number.isFinite(dbVersion) && dbVersion > APP_SCHEMA_VERSION) {
+                    notice.textContent = "This app is older than the saved data format. Please refresh the page to load the latest version.";
+                    notice.hidden = false;
+                }
+            } catch (err) {
+                console.error("Could not read schema version.", err);
+            }
+        }
+
+        function downloadJson(filename, payload) {
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        async function exportAllData() {
+            if (!requireClient()) return;
+            const button = document.getElementById("exportButton");
+            button.disabled = true;
+            try {
+                const [points, agreements, indicators, checkins, breaches] = await Promise.all([
+                    store.list("points", { orderBy: "id", ascending: true }),
+                    store.list("agreements", { orderBy: "id", ascending: true }),
+                    store.list("indicators", { orderBy: "id", ascending: true }),
+                    store.list("indicator_checkins", { orderBy: "id", ascending: true }),
+                    store.list("breaches", { orderBy: "id", ascending: true })
+                ]);
+                const firstError = points.error || agreements.error || indicators.error || checkins.error || breaches.error;
+                if (firstError) {
+                    setPageMessage("Export failed. " + friendlyDbError(), true);
+                    return;
+                }
+                downloadJson(`home-management-backup-${todayISO()}.json`, {
+                    app: "home-management",
+                    schema_version: APP_SCHEMA_VERSION,
+                    exported_at: new Date().toISOString(),
+                    data: {
+                        points: points.data,
+                        agreements: agreements.data,
+                        indicators: indicators.data,
+                        indicator_checkins: checkins.data,
+                        breaches: breaches.data
+                    }
+                });
+                setPageMessage("Backup downloaded ✅", false);
+            } catch (err) {
+                console.error("Export error:", err);
+                setPageMessage("Export failed. " + friendlyDbError(), true);
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        function parseBackupFile(raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+                return { points: parsed, agreements: [], indicators: [], indicator_checkins: [], breaches: [] };
+            }
+            const data = parsed && parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
+            const points = Array.isArray(data.points)
+                ? data.points
+                : (Array.isArray(data.behavior_log) ? data.behavior_log : []);
+            return {
+                points,
+                agreements: Array.isArray(data.agreements) ? data.agreements : [],
+                indicators: Array.isArray(data.indicators) ? data.indicators : [],
+                indicator_checkins: Array.isArray(data.indicator_checkins) ? data.indicator_checkins : [],
+                breaches: Array.isArray(data.breaches) ? data.breaches : []
+            };
+        }
+
+        async function importBackup() {
+            if (!requireClient()) return;
+            const input = document.getElementById("importFile");
+            const file = input.files && input.files[0];
+            if (!file) {
+                setPageMessage("Choose a backup file first.", true);
+                return;
+            }
+            if (!confirm("Import this backup? Rows with the same id will be updated.")) return;
+
+            const button = document.getElementById("importButton");
+            button.disabled = true;
+            try {
+                const backup = parseBackupFile(await file.text());
+                const steps = [
+                    ["agreements", backup.agreements],
+                    ["indicators", backup.indicators],
+                    ["indicator_checkins", backup.indicator_checkins],
+                    ["breaches", backup.breaches],
+                    ["points", backup.points]
+                ];
+                for (const [collection, rows] of steps) {
+                    const withIds = rows.filter(row => row && row.id !== undefined && row.id !== null);
+                    const { error } = await store.upsert(collection, withIds);
+                    if (error) {
+                        console.error("Import error:", collection, error);
+                        setPageMessage("Import failed. " + friendlyDbError(), true);
+                        return;
+                    }
+                }
+                input.value = "";
+                setPageMessage("Backup imported ✅", false);
+                await fetchLogs();
+                await fetchFamilyData();
+            } catch (err) {
+                console.error("Unexpected import error:", err);
+                setPageMessage("Import failed. That file could not be read as a backup.", true);
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        document.getElementById("exportButton").addEventListener("click", exportAllData);
+        document.getElementById("importButton").addEventListener("click", importBackup);
+
         async function start() {
             logsList.innerHTML = "Loading logs...";
             renderEmptyScoreboard();
             await loadSupabaseLibrary();
             initSupabase();
+            checkSchemaVersion();
             fetchLogs();
             fetchFamilyData();
         }
