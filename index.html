@@ -3,9 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Family Points Tracker</title>
-
-    <!-- Supabase Library: include this ONCE only -->
+    <meta name="theme-color" content="#7c3cff">
+    <title>Family Quest Board</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./favicon.png" type="image/png">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 
     <style>
         * {
@@ -604,6 +606,15 @@
                 align-items: center;
             }
         }
+
+        .score-alt-0 { background: linear-gradient(135deg, #ff4ecd, #ff9f1c); }
+        .score-alt-1 { background: linear-gradient(135deg, #00b8ff, #7c3cff); }
+        .score-alt-2 { background: linear-gradient(135deg, #7c3cff, #ff4ecd); }
+        .issue-card { cursor: pointer; }
+        .batch-row { padding: 12px; border-radius: 18px; background: #f7f7fb; margin-bottom: 10px; }
+        .install-button { margin-top: 14px; position: relative; z-index: 1; }
+        .overview-card { padding: 12px 0; border-bottom: 1px solid #ededf5; }
+        .overview-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     </style>
 </head>
 
@@ -614,9 +625,10 @@
         <section class="hero">
             <div class="eyebrow">Family Quest Board</div>
             <h1>Points, Power-ups & Plot Twists</h1>
-            <p class="subtitle">
-                Track the little wins, brave choices, funny moments, and consequence points for Kaira and Zephaniah.
+            <p class="subtitle" id="heroSubtitle">
+                Track the little wins, brave choices, funny moments, and consequence points.
             </p>
+            <button id="installButton" class="install-button" type="button" hidden>Install app</button>
         </section>
 
         <nav class="tabs" aria-label="Main sections">
@@ -631,26 +643,19 @@
         <div id="tab-points" class="tab-panel">
             <section class="card">
                 <h2>✨ Log New Moment</h2>
-
                 <form id="behaviorForm">
                     <div class="form-group">
                         <label for="childName">Choose player</label>
-                        <select id="childName" required>
-                            <option value="Kaira">Kaira</option>
-                            <option value="Zephaniah">Zephaniah</option>
-                        </select>
+                        <select id="childName" required></select>
                     </div>
-
                     <div class="form-group">
                         <label for="points">Points</label>
                         <input type="number" id="points" placeholder="Try 10 for a win, or -5 for a deduction" required>
                     </div>
-
                     <div class="form-group">
                         <label for="remarks">What happened?</label>
                         <textarea id="remarks" rows="3" placeholder="E.g. Helped without being asked, showed courage, argued rudely, made a kind choice..." required></textarea>
                     </div>
-
                     <button id="submitButton" type="submit">🚀 Submit Log</button>
                     <p id="statusMessage" role="status" aria-live="polite" hidden style="margin: 14px 0 0;"></p>
                 </form>
@@ -661,152 +666,123 @@
                     <h2 style="margin: 0;">🏆 Scoreboard</h2>
                     <span class="pill">Live tally</span>
                 </div>
-
                 <div id="tally"></div>
-
                 <div class="logs-header">
                     <h2 style="margin: 0;">📜 Recent Logs</h2>
                     <span class="pill">Latest first</span>
                 </div>
-
                 <div id="logsList">Loading logs...</div>
-
-                <button id="resetButton" type="button" class="reset-button">
-                    🧨 Reset All Logs
-                </button>
+                <button id="resetButton" type="button" class="reset-button">🧨 Reset All Logs</button>
             </section>
         </div>
 
         <div id="tab-agreements" class="tab-panel" hidden>
             <section class="card">
-                <h2>🤝 New Agreement</h2>
-                <form id="agreementForm">
-                    <div class="form-group">
-                        <label for="agreementChild">Child</label>
-                        <select id="agreementChild" required>
-                            <option value="Kaira">Kaira</option>
-                            <option value="Zephaniah">Zephaniah</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="agreementTitle">Title</label>
-                        <input type="text" id="agreementTitle" required placeholder="E.g. Screen time after homework">
-                    </div>
-                    <div class="form-group">
-                        <label for="agreementDetails">Details</label>
-                        <textarea id="agreementDetails" rows="3" placeholder="What was agreed"></textarea>
-                    </div>
-                    <div class="form-group">
-                        <label for="agreementAgreedOn">Date agreed</label>
-                        <input type="date" id="agreementAgreedOn" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="agreementReviewOn">Review date (optional)</label>
-                        <input type="date" id="agreementReviewOn">
-                    </div>
-                    <button id="agreementSubmit" type="submit">Save Agreement</button>
-                </form>
-            </section>
-
-            <section class="card">
-                <div class="logs-header">
-                    <h2 style="margin: 0;">Agreements</h2>
-                    <span class="pill">Date agreed shown first</span>
-                </div>
                 <div class="form-group">
                     <label for="agreementFilter">Filter by child</label>
-                    <select id="agreementFilter">
-                        <option value="all">Both children</option>
-                        <option value="Kaira">Kaira</option>
-                        <option value="Zephaniah">Zephaniah</option>
-                    </select>
+                    <select id="agreementFilter"></select>
                 </div>
                 <div class="check-row">
                     <input type="checkbox" id="showArchived">
                     <label for="showArchived">Show archived indicators</label>
                 </div>
-                <div id="agreementsList">Loading agreements...</div>
-                <div id="unlinkedIndicators"></div>
+            </section>
+
+            <div id="issuesHome">
+                <div id="issuesList">Loading issues...</div>
+            </div>
+
+            <div id="issueDetail" hidden></div>
+
+            <section class="card" id="batchCard">
+                <h2>Add agreements</h2>
+                <p class="muted">Pick the child and date once, then add as many agreement rows as you need.</p>
+                <form id="batchAgreementForm">
+                    <div class="form-group">
+                        <label for="batchChild">Child</label>
+                        <select id="batchChild" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="batchDate">Date agreed</label>
+                        <input type="date" id="batchDate" required>
+                    </div>
+                    <div id="batchRows"></div>
+                    <button type="button" id="addBatchRow" class="btn-ghost">Add another row</button>
+                    <button id="batchSubmit" type="submit" style="margin-top:10px;">Save agreements</button>
+                </form>
             </section>
 
             <section class="card">
                 <h2>⚠️ Log a Breach</h2>
-                <p class="muted">Use this when an agreement was flouted. Record what happened and the way forward.</p>
+                <p class="muted">Pick the issue, then the agreement. The consequence is filled in from the agreement and can be edited.</p>
                 <form id="breachForm">
                     <div class="form-group">
                         <label for="breachChild">Child</label>
-                        <select id="breachChild" required>
-                            <option value="Kaira">Kaira</option>
-                            <option value="Zephaniah">Zephaniah</option>
-                        </select>
+                        <select id="breachChild" required></select>
                     </div>
                     <div class="form-group">
                         <label for="breachDate">Date</label>
                         <input type="date" id="breachDate" required>
                     </div>
                     <div class="form-group">
-                        <label for="breachAgreement">Agreement (optional)</label>
-                        <select id="breachAgreement">
-                            <option value="">None</option>
-                        </select>
+                        <label for="breachIssue">Issue</label>
+                        <select id="breachIssue"><option value="">None</option></select>
+                    </div>
+                    <div class="form-group">
+                        <label for="breachAgreement">Agreement</label>
+                        <select id="breachAgreement"><option value="">None</option></select>
                     </div>
                     <div class="form-group">
                         <label for="breachIndicator">Indicator (optional)</label>
-                        <select id="breachIndicator">
-                            <option value="">None</option>
-                        </select>
+                        <select id="breachIndicator"><option value="">None</option></select>
                     </div>
                     <div class="form-group">
                         <label for="breachWhat">What happened?</label>
                         <textarea id="breachWhat" rows="3" required></textarea>
                     </div>
                     <div class="form-group">
+                        <label for="breachConsequence">Consequence applied</label>
+                        <textarea id="breachConsequence" rows="2"></textarea>
+                    </div>
+                    <div class="form-group">
                         <label for="breachWay">Way forward (decisions made)</label>
                         <textarea id="breachWay" rows="3"></textarea>
                     </div>
-                    <div class="form-group">
-                        <label for="breachFollowUp">Link a follow-up agreement (optional)</label>
-                        <select id="breachFollowUp">
-                            <option value="">None</option>
-                        </select>
-                    </div>
-                    <div class="check-row">
-                        <input type="checkbox" id="breachCreateFollowUp">
-                        <label for="breachCreateFollowUp">Quickly create a follow-up agreement</label>
-                    </div>
-                    <div id="followUpCreateFields" hidden>
-                        <div class="form-group">
-                            <label for="followUpTitle">Follow-up title</label>
-                            <input type="text" id="followUpTitle" placeholder="New agreement title">
-                        </div>
-                        <div class="form-group">
-                            <label for="followUpDetails">Follow-up details</label>
-                            <textarea id="followUpDetails" rows="2"></textarea>
-                        </div>
-                    </div>
                     <button id="breachSubmit" type="submit">Save Breach</button>
                 </form>
-            </section>
-
-            <section class="card">
-                <div class="logs-header">
-                    <h2 style="margin: 0;">Breach History</h2>
-                    <span class="pill">Latest first</span>
-                </div>
-                <div id="breachesList">Loading breaches...</div>
             </section>
         </div>
 
         <div id="tab-progress" class="tab-panel" hidden>
             <section class="card">
                 <div class="logs-header">
-                    <h2 style="margin: 0;">📈 Progress</h2>
+                    <h2 style="margin: 0;">All issues</h2>
                     <span class="pill">At a glance</span>
+                </div>
+                <div id="issuesOverview">Loading overview...</div>
+            </section>
+            <section class="card">
+                <div class="logs-header">
+                    <h2 style="margin: 0;">📈 Progress</h2>
+                    <span class="pill">Indicators</span>
                 </div>
                 <p class="muted">Each indicator shows the latest rating, recent scores, trend versus the previous average, and breaches in the last 30 days.</p>
                 <div id="progressView">Loading progress...</div>
             </section>
         </div>
+
+        <section class="card">
+            <h2>Manage children</h2>
+            <p class="muted">Add, rename, reorder, archive, or delete children. Renaming updates every saved record that uses the old name.</p>
+            <form id="childForm">
+                <div class="form-group">
+                    <label for="newChildName">New child name</label>
+                    <input type="text" id="newChildName" required>
+                </div>
+                <button type="submit">Add child</button>
+            </form>
+            <div id="childrenList" style="margin-top:16px;"></div>
+        </section>
 
         <section class="card">
             <h2>Settings / Backup</h2>
@@ -829,19 +805,10 @@
     </div>
 
     <script>
-        // ============================
-        // 1. Supabase Configuration
-        // ============================
-
         const SUPABASE_URL = "https://xyrcvnzrzzvujbyafzes.supabase.co";
-
-        // Paste your Supabase ANON PUBLIC key here.
-        // Do NOT use the service role key in browser code.
         const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh5cmN2bnpyenp2dWpieWFmemVzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI0NTU3MzgsImV4cCI6MjA5ODAzMTczOH0.bWYZGkf-2o7NirqSFi-VOQHTUbTaCylmi80mZM84pYA";
 
         let supabaseClient = null;
-
-        // Give up on a database request after 12 seconds instead of waiting forever.
         const REQUEST_TIMEOUT_MS = 12000;
 
         function fetchWithTimeout(input, init = {}) {
@@ -868,12 +835,14 @@
             );
         }
 
-        const APP_SCHEMA_VERSION = 2;
+        const APP_SCHEMA_VERSION = 3;
 
         // All database reads and writes go through this object.
         // To move off Supabase, rewrite only this store and keep the rest of the app unchanged.
         const TABLES = {
+            children: "hm_children",
             points: "hm_points_log",
+            issues: "hm_issues",
             agreements: "hm_agreements",
             indicators: "hm_indicators",
             indicator_checkins: "hm_indicator_checkins",
@@ -882,83 +851,52 @@
         };
 
         const COLUMNS = {
+            children: ["id", "created_at", "name", "sort_order", "archived"],
             points: ["id", "created_at", "child_name", "points", "remarks"],
-            agreements: ["id", "created_at", "child_name", "title", "details", "agreed_on", "review_on", "status"],
-            indicators: ["id", "created_at", "child_name", "name", "kind", "description", "target", "agreement_id", "archived"],
+            issues: ["id", "created_at", "child_name", "title", "description", "status", "started_on", "sort_order"],
+            agreements: ["id", "created_at", "child_name", "title", "details", "agreed_on", "review_on", "status", "issue_id", "action", "consequence_if_breached"],
+            indicators: ["id", "created_at", "child_name", "name", "kind", "description", "target", "agreement_id", "archived", "issue_id"],
             indicator_checkins: ["id", "created_at", "indicator_id", "checkin_date", "rating", "note"],
-            breaches: ["id", "created_at", "child_name", "occurred_on", "agreement_id", "indicator_id", "what_happened", "way_forward", "follow_up_agreement_id"]
+            breaches: ["id", "created_at", "child_name", "occurred_on", "agreement_id", "indicator_id", "what_happened", "way_forward", "follow_up_agreement_id", "issue_id", "consequence_applied"]
         };
+
+        const ISSUE_STATUSES = ["open", "improving", "resolved"];
+        const AGREEMENT_STATUSES = ["active", "reviewed", "ended"];
+        const INDICATOR_KINDS = ["behavioural", "attitudinal"];
+        const RATING_LABELS = { 1: "1 Struggling", 2: "2 Uneven", 3: "3 Okay", 4: "4 Good", 5: "5 Excellent" };
 
         function pickColumns(collection, row) {
             const allowed = COLUMNS[collection] || [];
             const out = {};
             allowed.forEach(key => {
-                if (row && Object.prototype.hasOwnProperty.call(row, key) && row[key] !== undefined) {
-                    out[key] = row[key];
-                }
+                if (row && Object.prototype.hasOwnProperty.call(row, key) && row[key] !== undefined) out[key] = row[key];
             });
             return out;
         }
 
         function normalizeRow(collection, row) {
             const src = row && typeof row === "object" ? row : {};
+            if (collection === "children") {
+                return { id: src.id, created_at: src.created_at || null, name: src.name || "", sort_order: Number(src.sort_order) || 0, archived: !!src.archived };
+            }
             if (collection === "points") {
-                return {
-                    id: src.id,
-                    created_at: src.created_at || null,
-                    child_name: src.child_name || "",
-                    points: Number(src.points) || 0,
-                    remarks: src.remarks || ""
-                };
+                return { id: src.id, created_at: src.created_at || null, child_name: src.child_name || "", points: Number(src.points) || 0, remarks: src.remarks || "" };
+            }
+            if (collection === "issues") {
+                return { id: src.id, created_at: src.created_at || null, child_name: src.child_name || "", title: src.title || "Untitled issue", description: src.description || "", status: src.status || "open", started_on: src.started_on || "", sort_order: Number(src.sort_order) || 0 };
             }
             if (collection === "agreements") {
-                return {
-                    id: src.id,
-                    created_at: src.created_at || null,
-                    child_name: src.child_name || "",
-                    title: src.title || "Untitled agreement",
-                    details: src.details || "",
-                    agreed_on: src.agreed_on || "",
-                    review_on: src.review_on || null,
-                    status: src.status || "active"
-                };
+                return { id: src.id, created_at: src.created_at || null, child_name: src.child_name || "", title: src.title || src.action || "Untitled agreement", details: src.details || "", agreed_on: src.agreed_on || "", review_on: src.review_on || null, status: src.status || "active", issue_id: src.issue_id || null, action: src.action || src.details || src.title || "", consequence_if_breached: src.consequence_if_breached || "" };
             }
             if (collection === "indicators") {
-                return {
-                    id: src.id,
-                    created_at: src.created_at || null,
-                    child_name: src.child_name || "",
-                    name: src.name || "Untitled indicator",
-                    kind: src.kind === "attitudinal" ? "attitudinal" : "behavioural",
-                    description: src.description || "",
-                    target: src.target || "",
-                    agreement_id: src.agreement_id || null,
-                    archived: !!src.archived
-                };
+                return { id: src.id, created_at: src.created_at || null, child_name: src.child_name || "", name: src.name || "Untitled indicator", kind: src.kind || "behavioural", description: src.description || "", target: src.target || "", agreement_id: src.agreement_id || null, archived: !!src.archived, issue_id: src.issue_id || null };
             }
             if (collection === "indicator_checkins") {
                 const rating = Number(src.rating);
-                return {
-                    id: src.id,
-                    created_at: src.created_at || null,
-                    indicator_id: src.indicator_id || null,
-                    checkin_date: src.checkin_date || "",
-                    rating: rating >= 1 && rating <= 5 ? rating : 3,
-                    note: src.note || ""
-                };
+                return { id: src.id, created_at: src.created_at || null, indicator_id: src.indicator_id || null, checkin_date: src.checkin_date || "", rating: rating >= 1 && rating <= 5 ? rating : 3, note: src.note || "" };
             }
             if (collection === "breaches") {
-                return {
-                    id: src.id,
-                    created_at: src.created_at || null,
-                    child_name: src.child_name || "",
-                    occurred_on: src.occurred_on || "",
-                    agreement_id: src.agreement_id || null,
-                    indicator_id: src.indicator_id || null,
-                    what_happened: src.what_happened || "",
-                    way_forward: src.way_forward || "",
-                    follow_up_agreement_id: src.follow_up_agreement_id || null
-                };
+                return { id: src.id, created_at: src.created_at || null, child_name: src.child_name || "", occurred_on: src.occurred_on || "", agreement_id: src.agreement_id || null, indicator_id: src.indicator_id || null, what_happened: src.what_happened || "", way_forward: src.way_forward || "", follow_up_agreement_id: src.follow_up_agreement_id || null, issue_id: src.issue_id || null, consequence_applied: src.consequence_applied || "" };
             }
             return src;
         }
@@ -967,81 +905,52 @@
             async list(collection, filters = {}) {
                 if (!supabaseClient) return { data: [], error: { message: "no client" } };
                 let query = supabaseClient.from(TABLES[collection]).select("*");
-                if (filters.eq) {
-                    Object.keys(filters.eq).forEach(key => {
-                        query = query.eq(key, filters.eq[key]);
-                    });
-                }
-                if (filters.orderBy) {
-                    query = query.order(filters.orderBy, { ascending: filters.ascending !== false });
-                }
+                if (filters.eq) Object.keys(filters.eq).forEach(key => { query = query.eq(key, filters.eq[key]); });
+                if (filters.orderBy) query = query.order(filters.orderBy, { ascending: filters.ascending !== false });
                 const { data, error } = await query;
-                return {
-                    data: (data || []).map(row => normalizeRow(collection, row)),
-                    error
-                };
+                return { data: (data || []).map(row => normalizeRow(collection, row)), error };
             },
-
             async insert(collection, row) {
                 if (!supabaseClient) return { data: null, error: { message: "no client" } };
                 const payload = pickColumns(collection, row);
                 delete payload.id;
-                const { data, error } = await supabaseClient
-                    .from(TABLES[collection])
-                    .insert([payload])
-                    .select("*")
-                    .single();
+                const { data, error } = await supabaseClient.from(TABLES[collection]).insert([payload]).select("*").single();
                 return { data: data ? normalizeRow(collection, data) : null, error };
             },
-
             async update(collection, id, patch) {
                 if (!supabaseClient) return { data: null, error: { message: "no client" } };
                 const payload = pickColumns(collection, patch);
                 delete payload.id;
-                const { data, error } = await supabaseClient
-                    .from(TABLES[collection])
-                    .update(payload)
-                    .eq("id", id)
-                    .select("*")
-                    .maybeSingle();
+                const { data, error } = await supabaseClient.from(TABLES[collection]).update(payload).eq("id", id).select("*").maybeSingle();
                 return { data: data ? normalizeRow(collection, data) : null, error };
             },
-
+            async updateWhere(collection, match, patch) {
+                if (!supabaseClient) return { error: { message: "no client" } };
+                let query = supabaseClient.from(TABLES[collection]).update(pickColumns(collection, patch));
+                Object.keys(match).forEach(key => { query = query.eq(key, match[key]); });
+                const { error } = await query;
+                return { error };
+            },
             async remove(collection, id) {
                 if (!supabaseClient) return { error: { message: "no client" } };
-                const { error } = await supabaseClient
-                    .from(TABLES[collection])
-                    .delete()
-                    .eq("id", id);
+                const { error } = await supabaseClient.from(TABLES[collection]).delete().eq("id", id);
                 return { error };
             },
-
             async removeAll(collection) {
                 if (!supabaseClient) return { error: { message: "no client" } };
-                const { error } = await supabaseClient
-                    .from(TABLES[collection])
-                    .delete()
-                    .not("created_at", "is", null);
+                const { error } = await supabaseClient.from(TABLES[collection]).delete().not("created_at", "is", null);
                 return { error };
             },
-
             async upsert(collection, rows) {
                 if (!supabaseClient) return { error: { message: "no client" } };
                 const payload = (rows || []).map(row => pickColumns(collection, normalizeRow(collection, row)));
                 if (!payload.length) return { error: null };
-                const { error } = await supabaseClient
-                    .from(TABLES[collection])
-                    .upsert(payload, { onConflict: "id" });
+                const { error } = await supabaseClient.from(TABLES[collection]).upsert(payload, { onConflict: "id" });
                 return { error };
             },
-
             async getMeta(key) {
                 if (!supabaseClient) return { data: null, error: { message: "no client" } };
-                const { data, error } = await supabaseClient
-                    .from(TABLES.meta)
-                    .select("key, value, updated_at")
-                    .eq("key", key)
-                    .maybeSingle();
+                const { data, error } = await supabaseClient.from(TABLES.meta).select("key, value, updated_at").eq("key", key).maybeSingle();
                 return { data, error };
             }
         };
@@ -1049,14 +958,12 @@
         function friendlyDbError() {
             return "Could not reach the points database. It may be paused or your connection may be offline. Your saved logs are not deleted. Please try again later.";
         }
-
         function setStatus(message, isError) {
             const el = document.getElementById("statusMessage");
             el.textContent = message || "";
             el.className = message ? (isError ? "error" : "status-ok") : "";
             el.hidden = !message;
         }
-
         function setPageMessage(message, isError) {
             const el = document.getElementById("pageMessage");
             el.textContent = message || "";
@@ -1064,98 +971,91 @@
             el.hidden = !message;
         }
 
-        // ============================
-        // 2. Page Elements
-        // ============================
-
         const form = document.getElementById("behaviorForm");
         const logsList = document.getElementById("logsList");
         const tallyDiv = document.getElementById("tally");
         const submitButton = document.getElementById("submitButton");
         const resetButton = document.getElementById("resetButton");
-        const agreementsList = document.getElementById("agreementsList");
-        const breachesList = document.getElementById("breachesList");
+        const issuesList = document.getElementById("issuesList");
+        const issueDetail = document.getElementById("issueDetail");
+        const issuesHome = document.getElementById("issuesHome");
         const progressView = document.getElementById("progressView");
+        const issuesOverview = document.getElementById("issuesOverview");
         const editModal = document.getElementById("editModal");
         const editForm = document.getElementById("editForm");
         const editModalTitle = document.getElementById("editModalTitle");
 
-        const CHILDREN = ["Kaira", "Zephaniah"];
-        const RATING_LABELS = {
-            1: "1 Struggling",
-            2: "2 Uneven",
-            3: "3 Okay",
-            4: "4 Good",
-            5: "5 Excellent"
-        };
-
+        let childrenCache = [];
         let logsCache = [];
+        let issuesCache = [];
         let agreementsCache = [];
         let indicatorsCache = [];
         let checkinsCache = [];
         let breachesCache = [];
         let currentTab = "points";
         let editing = null;
+        let openIssueKey = null;
+        let deferredInstall = null;
         const pendingRatings = {};
-
-        // ============================
-        // 3. Helper Functions
-        // ============================
+        let batchRowCount = 0;
 
         function escapeHtml(value) {
-            return String(value)
-                .replaceAll("&", "&amp;")
-                .replaceAll("<", "&lt;")
-                .replaceAll(">", "&gt;")
-                .replaceAll('"', "&quot;")
-                .replaceAll("'", "&#039;");
+            return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
         }
-
         function showError(message, error) {
             logsList.innerHTML = `<p class="error">${message}</p>`;
             console.error(message, error);
         }
-
-        function formatPoints(points) {
-            return points >= 0 ? `+${points}` : `${points}`;
-        }
-
-        function pad(n) {
-            return String(n).padStart(2, "0");
-        }
-
+        function formatPoints(points) { return points >= 0 ? `+${points}` : `${points}`; }
+        function pad(n) { return String(n).padStart(2, "0"); }
         function todayISO() {
             const d = new Date();
             return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
         }
-
         function formatDateOnly(value) {
             if (!value) return "No date";
             const parts = String(value).slice(0, 10).split("-");
             if (parts.length !== 3) return String(value);
-            const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-            return d.toLocaleDateString();
+            return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])).toLocaleDateString();
         }
-
         function toDatetimeLocal(iso) {
             if (!iso) return "";
             const d = new Date(iso);
             if (Number.isNaN(d.getTime())) return "";
             return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
         }
-
         function optionalId(value) {
             if (value === "" || value === null || value === undefined) return null;
             const n = Number(value);
             return Number.isFinite(n) ? n : null;
         }
-
-        function childOptions(selected) {
-            return CHILDREN.map(name =>
-                `<option value="${name}"${name === selected ? " selected" : ""}>${name}</option>`
-            ).join("");
+        function activeChildren() {
+            return childrenCache.filter(child => !child.archived).slice().sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
         }
-
+        function childNamesForSelect(selected) {
+            const names = activeChildren().map(child => child.name);
+            if (selected && !names.includes(selected)) names.push(selected);
+            return names;
+        }
+        function childOptions(selected) {
+            return childNamesForSelect(selected).map(name => `<option value="${escapeHtml(name)}"${name === selected ? " selected" : ""}>${escapeHtml(name)}</option>`).join("");
+        }
+        function fillChildSelects() {
+            ["childName", "batchChild", "breachChild"].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const current = el.value;
+                el.innerHTML = childOptions(current || (activeChildren()[0] && activeChildren()[0].name));
+            });
+            const filter = document.getElementById("agreementFilter");
+            const currentFilter = filter.value || "all";
+            filter.innerHTML = `<option value="all">All children</option>` + activeChildren().map(child => `<option value="${escapeHtml(child.name)}">${escapeHtml(child.name)}</option>`).join("");
+            filter.value = [...filter.options].some(opt => opt.value === currentFilter) ? currentFilter : "all";
+            const names = activeChildren().map(child => child.name);
+            document.getElementById("heroSubtitle").textContent = names.length
+                ? `Track the little wins, brave choices, funny moments, and consequence points for ${names.join(" and ")}.`
+                : "Track the little wins, brave choices, funny moments, and consequence points.";
+        }
         function requireClient() {
             if (!supabaseClient) {
                 setPageMessage("Could not load the app's database library. Check your internet connection and reload.", true);
@@ -1164,58 +1064,43 @@
             }
             return true;
         }
-
-        function ratingLabel(rating) {
-            return RATING_LABELS[rating] || String(rating);
-        }
-
+        function ratingLabel(rating) { return RATING_LABELS[rating] || String(rating); }
         function agreementTitle(id) {
             const row = agreementsCache.find(item => item.id === id);
-            return row ? row.title : "Unknown agreement";
+            return row ? (row.action || row.title) : "Unknown agreement";
         }
-
+        function issueTitle(id) {
+            const row = issuesCache.find(item => item.id === id);
+            return row ? row.title : "Unassigned";
+        }
         function indicatorName(id) {
             const row = indicatorsCache.find(item => item.id === id);
             return row ? row.name : "Unknown indicator";
         }
-
         function checkinsFor(indicatorId) {
-            return checkinsCache
-                .filter(item => item.indicator_id === indicatorId)
-                .slice()
-                .sort((a, b) => {
-                    const dateCmp = String(a.checkin_date).localeCompare(String(b.checkin_date));
-                    if (dateCmp !== 0) return dateCmp;
-                    return String(a.created_at).localeCompare(String(b.created_at));
-                });
+            return checkinsCache.filter(item => item.indicator_id === indicatorId).slice().sort((a, b) => {
+                const dateCmp = String(a.checkin_date).localeCompare(String(b.checkin_date));
+                return dateCmp !== 0 ? dateCmp : String(a.created_at).localeCompare(String(b.created_at));
+            });
         }
-
         function daysAgoISO(days) {
             const d = new Date();
             d.setDate(d.getDate() - days);
             return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
         }
-
         function sparkline(ratings) {
             if (!ratings.length) return "";
-            const w = 96;
-            const h = 28;
-            const padPx = 3;
+            const w = 96, h = 28, padPx = 3;
             const coords = ratings.map((rating, index) => {
-                const x = ratings.length === 1
-                    ? w / 2
-                    : padPx + index * (w - padPx * 2) / (ratings.length - 1);
+                const x = ratings.length === 1 ? w / 2 : padPx + index * (w - padPx * 2) / (ratings.length - 1);
                 const y = padPx + (5 - rating) * (h - padPx * 2) / 4;
                 return { x, y };
             });
             const points = coords.map(pt => `${pt.x},${pt.y}`).join(" ");
             const dots = coords.map(pt => `<circle cx="${pt.x}" cy="${pt.y}" r="2.6" fill="#7c3cff"></circle>`).join("");
-            const line = ratings.length > 1
-                ? `<polyline fill="none" stroke="#7c3cff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${points}"></polyline>`
-                : "";
+            const line = ratings.length > 1 ? `<polyline fill="none" stroke="#7c3cff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${points}"></polyline>` : "";
             return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${line}${dots}</svg>`;
         }
-
         function trendInfo(ratings) {
             if (ratings.length < 2) return { arrow: "→", cls: "trend-flat", label: "flat" };
             const latest = ratings[ratings.length - 1];
@@ -1225,135 +1110,117 @@
             if (latest < avg) return { arrow: "↓", cls: "trend-down", label: "down" };
             return { arrow: "→", cls: "trend-flat", label: "flat" };
         }
-
-        function renderEmptyScoreboard() {
-            tallyDiv.innerHTML = `
-                <div class="tally-grid">
-                    <div class="score-card score-kaira">
-                        <div class="score-name">🌟 Kaira</div>
-                        <div class="score-points">0</div>
-                        <div class="score-label">total points</div>
-                    </div>
-
-                    <div class="score-card score-zephaniah">
-                        <div class="score-name">⚡ Zephaniah</div>
-                        <div class="score-points">0</div>
-                        <div class="score-label">total points</div>
-                    </div>
-                </div>
+        function choiceHtml(id, options, selected) {
+            const known = options.includes(selected);
+            return `
+                <select id="${id}" data-other="${id}Other">
+                    ${options.map(opt => `<option value="${escapeHtml(opt)}"${opt === selected ? " selected" : ""}>${escapeHtml(opt)}</option>`).join("")}
+                    <option value="__other__"${selected && !known ? " selected" : ""}>Other…</option>
+                </select>
+                <input type="text" id="${id}Other" value="${selected && !known ? escapeHtml(selected) : ""}" ${selected && !known ? "" : "hidden"} placeholder="Type another value" style="margin-top:8px;">
             `;
         }
-
+        function readChoice(id) {
+            const select = document.getElementById(id);
+            if (!select) return "";
+            if (select.value === "__other__") return (document.getElementById(id + "Other").value || "").trim();
+            return select.value;
+        }
+        function scoreClass(index) { return `score-alt-${index % 3}`; }
+        function renderEmptyScoreboard() {
+            const kids = activeChildren();
+            tallyDiv.innerHTML = `<div class="tally-grid">${(kids.length ? kids : [{ name: "No children yet" }]).map((child, index) => `
+                <div class="score-card ${scoreClass(index)}">
+                    <div class="score-name">${escapeHtml(child.name)}</div>
+                    <div class="score-points">0</div>
+                    <div class="score-label">total points</div>
+                </div>`).join("")}</div>`;
+        }
         function switchTab(tab) {
             currentTab = tab;
             setPageMessage("", false);
-            document.querySelectorAll(".tab").forEach(btn => {
-                btn.classList.toggle("active", btn.dataset.tab === tab);
-            });
-            document.querySelectorAll(".tab-panel").forEach(panel => {
-                panel.hidden = panel.id !== `tab-${tab}`;
-            });
-            if (tab === "agreements" || tab === "progress") {
-                fetchFamilyData();
-            }
+            document.querySelectorAll(".tab").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === tab));
+            document.querySelectorAll(".tab-panel").forEach(panel => { panel.hidden = panel.id !== `tab-${tab}`; });
+            if (tab === "agreements" || tab === "progress") fetchFamilyData();
         }
-
-        function closeModal() {
-            editing = null;
-            editModal.hidden = true;
-            editForm.innerHTML = "";
-        }
-
-        function openModal(title, html) {
-            editModalTitle.textContent = title;
-            editForm.innerHTML = html;
-            editModal.hidden = false;
-        }
-
+        function closeModal() { editing = null; editModal.hidden = true; editForm.innerHTML = ""; }
+        function openModal(title, html) { editModalTitle.textContent = title; editForm.innerHTML = html; editModal.hidden = false; }
         function fillSelect(select, rows, getLabel, includeNone) {
+            if (!select) return;
             const current = select.value;
             let html = includeNone ? `<option value="">None</option>` : "";
-            rows.forEach(row => {
-                html += `<option value="${row.id}">${escapeHtml(getLabel(row))}</option>`;
-            });
+            rows.forEach(row => { html += `<option value="${row.id}">${escapeHtml(getLabel(row))}</option>`; });
             select.innerHTML = html;
-            if ([...select.options].some(opt => opt.value === current)) {
-                select.value = current;
+            if ([...select.options].some(opt => opt.value === current)) select.value = current;
+        }
+        function issuesForChild(child) {
+            return issuesCache.filter(item => item.child_name === child).slice().sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+        }
+        function refreshBreachSelects() {
+            const child = document.getElementById("breachChild").value;
+            const issueId = optionalId(document.getElementById("breachIssue").value);
+            fillSelect(document.getElementById("breachIssue"), issuesForChild(child), row => row.title, true);
+            if (issueId) document.getElementById("breachIssue").value = String(issueId);
+            const agreements = agreementsCache.filter(item => item.child_name === child && (!issueId || item.issue_id === issueId));
+            const indicators = indicatorsCache.filter(item => item.child_name === child && !item.archived && (!issueId || item.issue_id === issueId));
+            fillSelect(document.getElementById("breachAgreement"), agreements, row => row.action || row.title, true);
+            fillSelect(document.getElementById("breachIndicator"), indicators, row => row.name, true);
+        }
+        function prefillConsequence() {
+            const agreement = agreementsCache.find(item => item.id === optionalId(document.getElementById("breachAgreement").value));
+            if (agreement && agreement.consequence_if_breached) {
+                document.getElementById("breachConsequence").value = agreement.consequence_if_breached;
             }
         }
 
-        function refreshBreachSelects() {
-            const child = document.getElementById("breachChild").value;
-            const agreements = agreementsCache.filter(item => item.child_name === child);
-            const indicators = indicatorsCache.filter(item => item.child_name === child && !item.archived);
-            fillSelect(document.getElementById("breachAgreement"), agreements, row => row.title, true);
-            fillSelect(document.getElementById("breachFollowUp"), agreements, row => row.title, true);
-            fillSelect(document.getElementById("breachIndicator"), indicators, row => row.name, true);
-        }
-
-        // ============================
-        // 4. Fetch Logs
-        // ============================
-
         let hasLoadedOnce = false;
-
+        async function fetchChildren() {
+            if (!requireClient()) return;
+            const { data, error } = await store.list("children", { orderBy: "sort_order", ascending: true });
+            if (error) {
+                console.error("Error loading children.", error);
+                return;
+            }
+            childrenCache = data || [];
+            fillChildSelects();
+            renderChildrenManager();
+        }
         async function fetchLogs() {
             if (!hasLoadedOnce) {
                 logsList.innerHTML = "Loading logs...";
                 renderEmptyScoreboard();
             }
-
             if (!supabaseClient) {
                 showError("Could not load the app's database library. Check your internet connection and reload.", null);
                 return;
             }
-
             try {
-                const { data, error } = await store.list("points", {
-                    orderBy: "created_at",
-                    ascending: false
-                });
-
+                const { data, error } = await store.list("points", { orderBy: "created_at", ascending: false });
                 if (error) {
-                    console.error("Error loading logs.", error);
                     if (!hasLoadedOnce) logsList.innerHTML = `<p class="error">${friendlyDbError()}</p>`;
                     setStatus(friendlyDbError(), true);
                     return;
                 }
-
                 logsCache = data || [];
                 renderLogs();
                 hasLoadedOnce = true;
-
             } catch (err) {
-                console.error("Unexpected JavaScript error while loading logs.", err);
                 if (!hasLoadedOnce) logsList.innerHTML = `<p class="error">${friendlyDbError()}</p>`;
                 setStatus(friendlyDbError(), true);
             }
         }
-
         function renderLogs() {
-            const totals = {
-                Kaira: 0,
-                Zephaniah: 0
-            };
-
+            const kids = activeChildren();
+            const totals = {};
+            kids.forEach(child => { totals[child.name] = 0; });
             let logsHtml = "";
-
             logsCache.forEach(item => {
                 const childName = item.child_name || "Unknown";
                 const points = Number(item.points) || 0;
                 const remarks = item.remarks || "";
-                const createdAt = item.created_at
-                    ? new Date(item.created_at).toLocaleString()
-                    : "No date";
-
-                if (totals[childName] !== undefined) {
-                    totals[childName] += points;
-                }
-
+                const createdAt = item.created_at ? new Date(item.created_at).toLocaleString() : "No date";
+                if (totals[childName] !== undefined) totals[childName] += points;
                 const pointsClass = points >= 0 ? "points-positive" : "points-negative";
-
                 logsHtml += `
                     <div class="log-item">
                         <div class="log-main">
@@ -1365,173 +1232,100 @@
                                 <button type="button" class="btn-small btn-danger" data-action="delete-log" data-id="${item.id}">Delete</button>
                             </div>
                         </div>
-                        <div class="log-side">
-                            <div class="${pointsClass}">${formatPoints(points)}</div>
-                        </div>
-                    </div>
-                `;
+                        <div class="log-side"><div class="${pointsClass}">${formatPoints(points)}</div></div>
+                    </div>`;
             });
-
-            tallyDiv.innerHTML = `
-                <div class="tally-grid">
-                    <div class="score-card score-kaira">
-                        <div class="score-name">🌟 Kaira</div>
-                        <div class="score-points">${totals.Kaira}</div>
-                        <div class="score-label">total points</div>
-                    </div>
-
-                    <div class="score-card score-zephaniah">
-                        <div class="score-name">⚡ Zephaniah</div>
-                        <div class="score-points">${totals.Zephaniah}</div>
-                        <div class="score-label">total points</div>
-                    </div>
-                </div>
-            `;
-
-            logsList.innerHTML = logsHtml || `
-                <div class="empty-state">
-                    No moments logged yet. Start the quest above ✨
-                </div>
-            `;
+            tallyDiv.innerHTML = `<div class="tally-grid">${kids.map((child, index) => `
+                <div class="score-card ${scoreClass(index)}">
+                    <div class="score-name">${escapeHtml(child.name)}</div>
+                    <div class="score-points">${totals[child.name] || 0}</div>
+                    <div class="score-label">total points</div>
+                </div>`).join("")}</div>`;
+            logsList.innerHTML = logsHtml || `<div class="empty-state">No moments logged yet. Start the quest above ✨</div>`;
         }
-
-        // ============================
-        // 5. Submit New Log
-        // ============================
 
         form.addEventListener("submit", async function(event) {
             event.preventDefault();
-
             if (!supabaseClient) {
                 setStatus("Could not load the app's database library. Check your internet connection and reload.", true);
                 return;
             }
-
             const child_name = document.getElementById("childName").value;
             const points = parseInt(document.getElementById("points").value, 10);
             const remarks = document.getElementById("remarks").value.trim();
-
-            if (Number.isNaN(points)) {
-                setStatus("Please enter a valid number of points.", true);
-                return;
-            }
-
-            if (!remarks) {
-                setStatus("Please enter what happened.", true);
-                return;
-            }
-
+            if (!child_name) { setStatus("Please add a child first.", true); return; }
+            if (Number.isNaN(points)) { setStatus("Please enter a valid number of points.", true); return; }
+            if (!remarks) { setStatus("Please enter what happened.", true); return; }
             setStatus("", false);
             submitButton.disabled = true;
             submitButton.textContent = "Saving...";
-
             try {
-                const { error } = await store.insert("points", {
-                    child_name: child_name,
-                    points: points,
-                    remarks: remarks
-                });
-
-                if (error) {
-                    console.error("Insert error:", error);
-                    setStatus("Not saved. " + friendlyDbError(), true);
-                    return;
-                }
-
+                const { error } = await store.insert("points", { child_name, points, remarks });
+                if (error) { setStatus("Not saved. " + friendlyDbError(), true); return; }
                 form.reset();
+                fillChildSelects();
                 setStatus("Saved ✅", false);
                 await fetchLogs();
-
             } catch (err) {
-                console.error("Unexpected insert error:", err);
                 setStatus("Not saved. " + friendlyDbError(), true);
-
             } finally {
                 submitButton.disabled = false;
                 submitButton.textContent = "🚀 Submit Log";
             }
         });
 
-        // ============================
-        // 6. Reset All Logs
-        // ============================
-
         resetButton.addEventListener("click", async function() {
             if (!supabaseClient) {
                 setStatus("Could not load the app's database library. Check your internet connection and reload.", true);
                 return;
             }
-
-            const confirmed = confirm(
-                "Are you sure you want to reset everything? This will delete all logs and set both scores back to 0."
-            );
-
-            if (!confirmed) {
-                return;
-            }
-
+            const confirmed = confirm("Are you sure you want to reset everything? This will delete all logs and set both scores back to 0.");
+            if (!confirmed) return;
             resetButton.disabled = true;
             resetButton.textContent = "Resetting...";
-
             try {
                 const { error } = await store.removeAll("points");
-
-                if (error) {
-                    console.error("Reset error:", error);
-                    setStatus("Reset failed. " + friendlyDbError(), true);
-                    return;
-                }
-
+                if (error) { setStatus("Reset failed. " + friendlyDbError(), true); return; }
                 await fetchLogs();
-
             } catch (err) {
-                console.error("Unexpected reset error:", err);
                 setStatus("Reset failed. " + friendlyDbError(), true);
-
             } finally {
                 resetButton.disabled = false;
                 resetButton.textContent = "🧨 Reset All Logs";
             }
         });
 
-        // ============================
-        // 7. Agreements data
-        // ============================
-
         async function fetchFamilyData() {
             if (!requireClient()) {
-                agreementsList.innerHTML = `<p class="error">Could not load the app's database library. Check your internet connection and reload.</p>`;
+                issuesList.innerHTML = `<p class="error">Could not load the app's database library. Check your internet connection and reload.</p>`;
                 return;
             }
-
             try {
-                const [agreementsRes, indicatorsRes, checkinsRes, breachesRes] = await Promise.all([
+                const [issuesRes, agreementsRes, indicatorsRes, checkinsRes, breachesRes] = await Promise.all([
+                    store.list("issues", { orderBy: "sort_order", ascending: true }),
                     store.list("agreements", { orderBy: "agreed_on", ascending: false }),
                     store.list("indicators", { orderBy: "created_at", ascending: true }),
                     store.list("indicator_checkins", { orderBy: "checkin_date", ascending: true }),
                     store.list("breaches", { orderBy: "occurred_on", ascending: false })
                 ]);
-
-                const firstError = agreementsRes.error || indicatorsRes.error || checkinsRes.error || breachesRes.error;
+                const firstError = issuesRes.error || agreementsRes.error || indicatorsRes.error || checkinsRes.error || breachesRes.error;
                 if (firstError) {
-                    console.error("Error loading agreements data.", firstError);
                     setPageMessage(friendlyDbError(), true);
-                    agreementsList.innerHTML = `<p class="error">${friendlyDbError()}</p>`;
-                    breachesList.innerHTML = `<p class="error">${friendlyDbError()}</p>`;
+                    issuesList.innerHTML = `<p class="error">${friendlyDbError()}</p>`;
                     progressView.innerHTML = `<p class="error">${friendlyDbError()}</p>`;
+                    issuesOverview.innerHTML = `<p class="error">${friendlyDbError()}</p>`;
                     return;
                 }
-
+                issuesCache = issuesRes.data || [];
                 agreementsCache = agreementsRes.data || [];
                 indicatorsCache = indicatorsRes.data || [];
                 checkinsCache = checkinsRes.data || [];
                 breachesCache = breachesRes.data || [];
-                renderAgreements();
-                renderBreaches();
+                renderIssues();
                 renderProgress();
                 refreshBreachSelects();
+                renderBatchRows();
             } catch (err) {
-                console.error("Unexpected error loading agreements data.", err);
                 setPageMessage(friendlyDbError(), true);
             }
         }
@@ -1542,7 +1336,6 @@
             const ratingButtons = [1, 2, 3, 4, 5].map(n =>
                 `<button type="button" class="rating-btn${selected === n ? " selected" : ""}" data-action="pick-rating" data-id="${indicator.id}" data-rating="${n}">${n}</button>`
             ).join("");
-
             const history = checkins.slice().reverse().map(item => `
                 <div class="checkin-item">
                     <div><strong>${escapeHtml(formatDateOnly(item.checkin_date))}</strong> · ${escapeHtml(ratingLabel(item.rating))}</div>
@@ -1551,13 +1344,11 @@
                         <button type="button" class="btn-small btn-ghost" data-action="edit-checkin" data-id="${item.id}">Edit</button>
                         <button type="button" class="btn-small btn-danger" data-action="delete-checkin" data-id="${item.id}">Delete</button>
                     </div>
-                </div>
-            `).join("");
-
+                </div>`).join("");
             return `
                 <div class="indicator-card">
                     <div class="meta-row">
-                        <span class="pill ${indicator.kind === "attitudinal" ? "kind-attitudinal" : "kind-behavioural"}">${escapeHtml(indicator.kind || "behavioural")}</span>
+                        <span class="pill">${escapeHtml(indicator.kind || "behavioural")}</span>
                         ${indicator.archived ? `<span class="pill status-ended">archived</span>` : ""}
                     </div>
                     <h3>${escapeHtml(indicator.name)}</h3>
@@ -1575,422 +1366,413 @@
                         <button type="button" class="btn-small btn-ghost" data-action="archive-indicator" data-id="${indicator.id}">${indicator.archived ? "Unarchive" : "Archive"}</button>
                         <button type="button" class="btn-small btn-danger" data-action="delete-indicator" data-id="${indicator.id}">Delete</button>
                     </div>
-                    <details class="nested">
-                        <summary>Check-in history (${checkins.length})</summary>
-                        ${history || `<p class="muted">No check-ins yet.</p>`}
-                    </details>
-                </div>
-            `;
+                    <details class="nested"><summary>Check-in history (${checkins.length})</summary>${history || `<p class="muted">No check-ins yet.</p>`}</details>
+                </div>`;
         }
 
-        function renderAgreements() {
-            const filter = document.getElementById("agreementFilter").value;
-            const showArchived = document.getElementById("showArchived").checked;
-            const rows = agreementsCache.filter(item => filter === "all" || item.child_name === filter);
-
-            if (!rows.length) {
-                agreementsList.innerHTML = `<div class="empty-state">No agreements yet. Add one above.</div>`;
-            } else {
-                agreementsList.innerHTML = rows.map(item => {
-                    const linked = indicatorsCache.filter(ind =>
-                        ind.agreement_id === item.id && (showArchived || !ind.archived)
-                    );
-                    const behavioural = linked.filter(ind => ind.kind !== "attitudinal");
-                    const attitudinal = linked.filter(ind => ind.kind === "attitudinal");
-                    return `
-                        <article class="record-card">
-                            <div class="agreed-date">Agreed on ${escapeHtml(formatDateOnly(item.agreed_on))}</div>
-                            <div class="meta-row">
-                                <span class="pill">${escapeHtml(item.child_name)}</span>
-                                <span class="pill status-${escapeHtml(item.status || "active")}">${escapeHtml(item.status || "active")}</span>
-                                ${item.review_on ? `<span class="pill">Review ${escapeHtml(formatDateOnly(item.review_on))}</span>` : ""}
-                            </div>
-                            <h3>${escapeHtml(item.title)}</h3>
-                            ${item.details ? `<div class="log-remarks">${escapeHtml(item.details)}</div>` : ""}
-                            <div class="btn-row">
-                                <button type="button" class="btn-small btn-ghost" data-action="edit-agreement" data-id="${item.id}">Edit</button>
-                                <button type="button" class="btn-small btn-danger" data-action="delete-agreement" data-id="${item.id}">Delete</button>
-                            </div>
-                            <h3 style="margin-top:16px;">Behavioural indicators</h3>
-                            ${behavioural.map(indicatorHtml).join("") || `<p class="muted">None yet.</p>`}
-                            <h3>Attitudinal indicators</h3>
-                            ${attitudinal.map(indicatorHtml).join("") || `<p class="muted">None yet.</p>`}
-                            <form class="indicator-form" data-agreement-id="${item.id}" data-child="${escapeHtml(item.child_name)}">
-                                <h3>Add indicator</h3>
-                                <div class="form-group">
-                                    <label>Name</label>
-                                    <input type="text" name="name" required>
-                                </div>
-                                <div class="form-group">
-                                    <label>Kind</label>
-                                    <select name="kind">
-                                        <option value="behavioural">Behavioural</option>
-                                        <option value="attitudinal">Attitudinal</option>
-                                    </select>
-                                </div>
-                                <div class="form-group">
-                                    <label>Target</label>
-                                    <input type="text" name="target" placeholder="What good looks like">
-                                </div>
-                                <div class="form-group">
-                                    <label>Description</label>
-                                    <textarea name="description" rows="2"></textarea>
-                                </div>
-                                <button type="submit">Add indicator</button>
-                            </form>
-                        </article>
-                    `;
-                }).join("");
-            }
-
-            const unlinked = indicatorsCache.filter(ind =>
-                !ind.agreement_id &&
-                (filter === "all" || ind.child_name === filter) &&
-                (showArchived || !ind.archived)
-            );
-            const unlinkedBox = document.getElementById("unlinkedIndicators");
-            unlinkedBox.innerHTML = unlinked.length
-                ? `<h3>Indicators not linked to an agreement</h3>${unlinked.map(indicatorHtml).join("")}`
-                : "";
+        function agreementCard(item) {
+            return `
+                <article class="record-card">
+                    <div class="agreed-date">Agreed on ${escapeHtml(formatDateOnly(item.agreed_on))}</div>
+                    <div class="meta-row">
+                        <span class="pill">${escapeHtml(item.status || "active")}</span>
+                    </div>
+                    <h3>${escapeHtml(item.action || item.title)}</h3>
+                    ${item.consequence_if_breached ? `<div class="log-remarks"><strong>If breached:</strong> ${escapeHtml(item.consequence_if_breached)}</div>` : ""}
+                    ${item.details && item.details !== item.action ? `<div class="muted">${escapeHtml(item.details)}</div>` : ""}
+                    <div class="btn-row">
+                        <button type="button" class="btn-small btn-ghost" data-action="edit-agreement" data-id="${item.id}">Edit</button>
+                        <button type="button" class="btn-small btn-danger" data-action="delete-agreement" data-id="${item.id}">Delete</button>
+                    </div>
+                </article>`;
         }
 
-        function renderBreaches() {
-            const filter = document.getElementById("agreementFilter").value;
-            const rows = breachesCache.filter(item => filter === "all" || item.child_name === filter);
-            if (!rows.length) {
-                breachesList.innerHTML = `<div class="empty-state">No breaches logged yet.</div>`;
-                return;
-            }
-            breachesList.innerHTML = rows.map(item => `
+        function breachCard(item) {
+            return `
                 <article class="breach-card">
                     <div class="agreed-date">${escapeHtml(formatDateOnly(item.occurred_on))}</div>
-                    <div class="meta-row">
-                        <span class="pill">${escapeHtml(item.child_name)}</span>
-                        ${item.agreement_id ? `<span class="pill">${escapeHtml(agreementTitle(item.agreement_id))}</span>` : ""}
-                        ${item.indicator_id ? `<span class="pill">${escapeHtml(indicatorName(item.indicator_id))}</span>` : ""}
-                    </div>
+                    ${item.agreement_id ? `<div class="muted">${escapeHtml(agreementTitle(item.agreement_id))}</div>` : ""}
                     <div class="log-remarks"><strong>What happened:</strong> ${escapeHtml(item.what_happened || "")}</div>
+                    ${item.consequence_applied ? `<div class="log-remarks"><strong>Consequence applied:</strong> ${escapeHtml(item.consequence_applied)}</div>` : ""}
                     ${item.way_forward ? `<div class="log-remarks"><strong>Way forward:</strong> ${escapeHtml(item.way_forward)}</div>` : ""}
-                    ${item.follow_up_agreement_id ? `<div class="muted">Follow-up: ${escapeHtml(agreementTitle(item.follow_up_agreement_id))}</div>` : ""}
                     <div class="btn-row">
                         <button type="button" class="btn-small btn-ghost" data-action="edit-breach" data-id="${item.id}">Edit</button>
                         <button type="button" class="btn-small btn-danger" data-action="delete-breach" data-id="${item.id}">Delete</button>
                     </div>
-                </article>
-            `).join("");
+                </article>`;
+        }
+
+        function issueStats(issueId, child) {
+            const cutoff = daysAgoISO(30);
+            const agreements = agreementsCache.filter(item => item.issue_id === issueId && item.status === "active");
+            const breaches = breachesCache.filter(item => item.issue_id === issueId || (issueId === null && !item.issue_id && item.child_name === child));
+            const recent = breaches.filter(item => String(item.occurred_on).slice(0, 10) >= cutoff);
+            const last = breaches.slice().sort((a, b) => String(b.occurred_on).localeCompare(String(a.occurred_on)))[0];
+            return { agreements: agreements.length, recent: recent.length, total: breaches.length, last: last ? last.occurred_on : null };
+        }
+
+        function renderIssues() {
+            const filter = document.getElementById("agreementFilter").value;
+            if (openIssueKey) {
+                renderIssueDetail();
+                return;
+            }
+            issuesHome.hidden = false;
+            issueDetail.hidden = true;
+            const children = activeChildren().filter(child => filter === "all" || child.name === filter);
+            issuesList.innerHTML = children.map(child => {
+                const issues = issuesForChild(child.name);
+                const cards = issues.map(issue => {
+                    const stats = issueStats(issue.id, child.name);
+                    return `
+                        <article class="record-card issue-card">
+                            <div class="meta-row">
+                                <span class="pill">${escapeHtml(issue.status)}</span>
+                                <span class="pill">${stats.agreements} active agreement${stats.agreements === 1 ? "" : "s"}</span>
+                                <span class="pill">${stats.recent} breach${stats.recent === 1 ? "" : "es"} / 30 days</span>
+                            </div>
+                            <h3>${escapeHtml(issue.title)}</h3>
+                            <div class="muted">Last breach: ${stats.last ? escapeHtml(formatDateOnly(stats.last)) : "None"}</div>
+                            <div class="btn-row">
+                                <button type="button" class="btn-small" data-action="open-issue" data-id="${issue.id}">Open</button>
+                                <button type="button" class="btn-small btn-ghost" data-action="edit-issue" data-id="${issue.id}">Edit</button>
+                                <button type="button" class="btn-small btn-ghost" data-action="issue-up" data-id="${issue.id}">Up</button>
+                                <button type="button" class="btn-small btn-ghost" data-action="issue-down" data-id="${issue.id}">Down</button>
+                                <button type="button" class="btn-small btn-danger" data-action="delete-issue" data-id="${issue.id}">Delete</button>
+                            </div>
+                        </article>`;
+                }).join("");
+                const unassignedCount = agreementsCache.filter(item => item.child_name === child.name && !item.issue_id).length;
+                return `
+                    <section class="card">
+                        <div class="logs-header">
+                            <h2 style="margin:0;">${escapeHtml(child.name)}</h2>
+                            <button type="button" class="btn-small" data-action="add-issue" data-child="${escapeHtml(child.name)}">Add issue</button>
+                        </div>
+                        ${cards || `<div class="empty-state">No issues yet.</div>`}
+                        <article class="record-card">
+                            <h3>Unassigned</h3>
+                            <div class="muted">${unassignedCount} agreement${unassignedCount === 1 ? "" : "s"} without an issue</div>
+                            <div class="btn-row">
+                                <button type="button" class="btn-small" data-action="open-unassigned" data-child="${escapeHtml(child.name)}">Open</button>
+                            </div>
+                        </article>
+                    </section>`;
+            }).join("") || `<div class="empty-state">Add a child in Settings first.</div>`;
+        }
+
+        function renderIssueDetail() {
+            issuesHome.hidden = true;
+            issueDetail.hidden = false;
+            const showArchived = document.getElementById("showArchived").checked;
+            let child = "";
+            let issue = null;
+            let title = "Unassigned";
+            if (String(openIssueKey).startsWith("unassigned:")) {
+                child = String(openIssueKey).slice("unassigned:".length);
+            } else {
+                issue = issuesCache.find(item => item.id === Number(openIssueKey));
+                if (!issue) { openIssueKey = null; renderIssues(); return; }
+                child = issue.child_name;
+                title = issue.title;
+            }
+            const agreements = agreementsCache.filter(item => item.child_name === child && (issue ? item.issue_id === issue.id : !item.issue_id));
+            const breaches = breachesCache.filter(item => item.child_name === child && (issue ? item.issue_id === issue.id : !item.issue_id));
+            const indicators = indicatorsCache.filter(item => item.child_name === child && (issue ? item.issue_id === issue.id : !item.issue_id) && (showArchived || !item.archived));
+            issueDetail.innerHTML = `
+                <section class="card">
+                    <button type="button" class="btn-ghost" data-action="close-issue">Back to issues</button>
+                    <h2 style="margin-top:16px;">${escapeHtml(title)}</h2>
+                    ${issue ? `<div class="meta-row"><span class="pill">${escapeHtml(issue.status)}</span><span class="pill">${escapeHtml(child)}</span></div>` : `<div class="muted">${escapeHtml(child)}</div>`}
+                    ${issue && issue.description ? `<p class="log-remarks">${escapeHtml(issue.description)}</p>` : ""}
+                    <h3>Agreements</h3>
+                    ${agreements.map(agreementCard).join("") || `<p class="muted">No agreements yet.</p>`}
+                    <h3>Breaches</h3>
+                    ${breaches.map(breachCard).join("") || `<p class="muted">No breaches yet.</p>`}
+                    <h3>Indicators</h3>
+                    ${indicators.map(indicatorHtml).join("") || `<p class="muted">No indicators yet.</p>`}
+                    <form class="indicator-form" data-child="${escapeHtml(child)}" data-issue-id="${issue ? issue.id : ""}">
+                        <h3>Add indicator</h3>
+                        <div class="form-group"><label>Name</label><input type="text" name="name" required></div>
+                        <div class="form-group"><label>Kind</label>
+                            <select name="kind">
+                                <option value="behavioural">behavioural</option>
+                                <option value="attitudinal">attitudinal</option>
+                                <option value="__other__">Other…</option>
+                            </select>
+                            <input type="text" name="kindOther" placeholder="Other kind" hidden style="margin-top:8px;">
+                        </div>
+                        <div class="form-group"><label>Target</label><input type="text" name="target"></div>
+                        <div class="form-group"><label>Description</label><textarea name="description" rows="2"></textarea></div>
+                        <button type="submit">Add indicator</button>
+                    </form>
+                </section>`;
+        }
+
+        function latestIssueTrend(issueId) {
+            const inds = indicatorsCache.filter(item => item.issue_id === issueId && !item.archived);
+            const ratings = inds.flatMap(ind => checkinsFor(ind.id).map(item => Number(item.rating)));
+            return trendInfo(ratings);
         }
 
         function renderProgress() {
             const cutoff = daysAgoISO(30);
-            progressView.innerHTML = CHILDREN.map(child => {
-                const inds = indicatorsCache.filter(item => item.child_name === child && !item.archived);
-                const childBreaches = breachesCache.filter(item =>
-                    item.child_name === child && String(item.occurred_on).slice(0, 10) >= cutoff
-                ).length;
+            const filterKids = activeChildren();
+            issuesOverview.innerHTML = filterKids.map(child => {
+                const rows = issuesForChild(child.name).map(issue => {
+                    const stats = issueStats(issue.id, child.name);
+                    const trend = latestIssueTrend(issue.id);
+                    return `<div class="overview-card">
+                        <div class="progress-head">
+                            <div><strong>${escapeHtml(issue.title)}</strong><div class="muted">${escapeHtml(issue.status)}</div></div>
+                            <div class="trend ${trend.cls}">${trend.arrow}</div>
+                        </div>
+                        <div class="overview-meta">
+                            <span class="pill">${stats.agreements} agreement${stats.agreements === 1 ? "" : "s"}</span>
+                            <span class="pill">${stats.recent} breach${stats.recent === 1 ? "" : "es"} / 30 days</span>
+                            <span class="pill">${stats.total} total</span>
+                        </div>
+                    </div>`;
+                }).join("");
+                return `<div class="record-card"><h3>${escapeHtml(child.name)}</h3>
+                    ${rows || `<div class="empty-state">No issues yet.</div>`}</div>`;
+            }).join("");
+
+            progressView.innerHTML = filterKids.map(child => {
+                const inds = indicatorsCache.filter(item => item.child_name === child.name && !item.archived);
+                const childBreaches = breachesCache.filter(item => item.child_name === child.name && String(item.occurred_on).slice(0, 10) >= cutoff).length;
                 const rows = inds.map(indicator => {
                     const ratings = checkinsFor(indicator.id).map(item => Number(item.rating));
                     const recent = ratings.slice(-8);
                     const latest = ratings.length ? ratings[ratings.length - 1] : null;
                     const trend = trendInfo(ratings);
-                    const breachCount = breachesCache.filter(item =>
-                        item.indicator_id === indicator.id && String(item.occurred_on).slice(0, 10) >= cutoff
-                    ).length;
-                    const dots = recent.map(rating =>
-                        `<span class="dot dot-${rating}" title="${escapeHtml(ratingLabel(rating))}"></span>`
-                    ).join("");
-                    return `
-                        <div class="progress-row">
-                            <div class="progress-head">
-                                <div>
-                                    <div class="log-child">${escapeHtml(indicator.name)}</div>
-                                    <div class="muted">${escapeHtml(indicator.kind || "behavioural")}${indicator.agreement_id ? " · " + escapeHtml(agreementTitle(indicator.agreement_id)) : ""}</div>
-                                </div>
-                                <div class="trend ${trend.cls}" title="Trend ${trend.label}">${trend.arrow}</div>
-                            </div>
-                            <div class="latest-rating">${latest ? escapeHtml(ratingLabel(latest)) : "No rating yet"}</div>
-                            <div class="dots">${dots || `<span class="muted">No recent ratings</span>`}</div>
-                            ${sparkline(recent)}
-                            <div class="muted">${breachCount} breach${breachCount === 1 ? "" : "es"} in the last 30 days</div>
-                        </div>
-                    `;
+                    const breachCount = breachesCache.filter(item => item.indicator_id === indicator.id && String(item.occurred_on).slice(0, 10) >= cutoff).length;
+                    const dots = recent.map(rating => `<span class="dot dot-${rating}" title="${escapeHtml(ratingLabel(rating))}"></span>`).join("");
+                    return `<div class="progress-row">
+                        <div class="progress-head"><div><div class="log-child">${escapeHtml(indicator.name)}</div><div class="muted">${escapeHtml(indicator.kind || "")}</div></div><div class="trend ${trend.cls}">${trend.arrow}</div></div>
+                        <div class="latest-rating">${latest ? escapeHtml(ratingLabel(latest)) : "No rating yet"}</div>
+                        <div class="dots">${dots || `<span class="muted">No recent ratings</span>`}</div>
+                        ${sparkline(recent)}
+                        <div class="muted">${breachCount} breach${breachCount === 1 ? "" : "es"} in the last 30 days</div>
+                    </div>`;
                 }).join("");
-                return `
-                    <div class="record-card">
-                        <div class="logs-header">
-                            <h3 style="margin:0;">${child === "Kaira" ? "🌟" : "⚡"} ${escapeHtml(child)}</h3>
-                            <span class="pill">${childBreaches} breach${childBreaches === 1 ? "" : "es"} / 30 days</span>
-                        </div>
-                        ${rows || `<div class="empty-state">No active indicators yet.</div>`}
-                    </div>
-                `;
+                return `<div class="record-card"><div class="logs-header"><h3 style="margin:0;">${escapeHtml(child.name)}</h3><span class="pill">${childBreaches} breach${childBreaches === 1 ? "" : "es"} / 30 days</span></div>${rows || `<div class="empty-state">No active indicators yet.</div>`}</div>`;
             }).join("");
         }
 
-        // ============================
-        // 8. Edit / delete actions
-        // ============================
+        function renderChildrenManager() {
+            const box = document.getElementById("childrenList");
+            box.innerHTML = childrenCache.slice().sort((a, b) => a.sort_order - b.sort_order || a.id - b.id).map(child => `
+                <div class="record-card">
+                    <div class="log-child">${escapeHtml(child.name)}</div>
+                    <div class="muted">${child.archived ? "Archived" : "Active"} · order ${child.sort_order}</div>
+                    <div class="btn-row">
+                        <button type="button" class="btn-small btn-ghost" data-action="edit-child" data-id="${child.id}">Rename</button>
+                        <button type="button" class="btn-small btn-ghost" data-action="child-up" data-id="${child.id}">Up</button>
+                        <button type="button" class="btn-small btn-ghost" data-action="child-down" data-id="${child.id}">Down</button>
+                        <button type="button" class="btn-small btn-ghost" data-action="archive-child" data-id="${child.id}">${child.archived ? "Unarchive" : "Archive"}</button>
+                        <button type="button" class="btn-small btn-danger" data-action="delete-child" data-id="${child.id}">Delete</button>
+                    </div>
+                </div>`).join("") || `<div class="empty-state">No children yet.</div>`;
+        }
+
+        function issueOptionsHtml(child, selected) {
+            return `<option value="">Choose issue</option>` + issuesForChild(child).map(issue =>
+                `<option value="${issue.id}"${String(issue.id) === String(selected) ? " selected" : ""}>${escapeHtml(issue.title)}</option>`
+            ).join("") + `<option value="__new__">Quick-add new issue</option>`;
+        }
+
+        function renderBatchRows() {
+            const box = document.getElementById("batchRows");
+            if (!box) return;
+            if (!batchRowCount) batchRowCount = 1;
+            const child = document.getElementById("batchChild").value;
+            const existing = [...box.querySelectorAll(".batch-row")].map(row => ({
+                issue: row.querySelector("[name=issue]").value,
+                newTitle: row.querySelector("[name=newTitle]").value,
+                action: row.querySelector("[name=action]").value,
+                consequence: row.querySelector("[name=consequence]").value
+            }));
+            box.innerHTML = Array.from({ length: batchRowCount }, (_, index) => {
+                const prev = existing[index] || {};
+                return `<div class="batch-row">
+                    <div class="form-group"><label>Issue</label><select name="issue">${issueOptionsHtml(child, prev.issue)}</select>
+                    <input type="text" name="newTitle" placeholder="New issue title" value="${escapeHtml(prev.newTitle || "")}" ${prev.issue === "__new__" ? "" : "hidden"} style="margin-top:8px;"></div>
+                    <div class="form-group"><label>Action</label><input type="text" name="action" value="${escapeHtml(prev.action || "")}" placeholder="What the child agrees to do" required></div>
+                    <div class="form-group"><label>Consequence if breached</label><input type="text" name="consequence" value="${escapeHtml(prev.consequence || "")}"></div>
+                    ${batchRowCount > 1 ? `<button type="button" class="btn-small btn-ghost" data-action="remove-batch-row" data-index="${index}">Remove row</button>` : ""}
+                </div>`;
+            }).join("");
+        }
 
         function openLogEditor(id) {
             const item = logsCache.find(row => row.id === id);
             if (!item) return;
             editing = { type: "log", id };
             openModal("Edit points log", `
-                <div class="form-group">
-                    <label for="editChild">Child</label>
-                    <select id="editChild">${childOptions(item.child_name)}</select>
-                </div>
-                <div class="form-group">
-                    <label for="editPoints">Points</label>
-                    <input type="number" id="editPoints" value="${escapeHtml(item.points)}" required>
-                </div>
-                <div class="form-group">
-                    <label for="editRemarks">Remarks</label>
-                    <textarea id="editRemarks" rows="3" required>${escapeHtml(item.remarks || "")}</textarea>
-                </div>
-                <div class="form-group">
-                    <label for="editDate">Date</label>
-                    <input type="datetime-local" id="editDate" value="${escapeHtml(toDatetimeLocal(item.created_at))}" required>
-                </div>
+                <div class="form-group"><label for="editChild">Child</label><select id="editChild">${childOptions(item.child_name)}</select></div>
+                <div class="form-group"><label for="editPoints">Points</label><input type="number" id="editPoints" value="${escapeHtml(item.points)}" required></div>
+                <div class="form-group"><label for="editRemarks">Remarks</label><textarea id="editRemarks" rows="3" required>${escapeHtml(item.remarks || "")}</textarea></div>
+                <div class="form-group"><label for="editDate">Date</label><input type="datetime-local" id="editDate" value="${escapeHtml(toDatetimeLocal(item.created_at))}" required></div>
                 <button type="submit">Save changes</button>
-                <button type="button" class="btn-ghost" data-action="close-modal" style="margin-top:10px;">Cancel</button>
-            `);
+                <button type="button" class="btn-ghost" data-action="close-modal" style="margin-top:10px;">Cancel</button>`);
         }
-
+        function openIssueEditor(id) {
+            const item = issuesCache.find(row => row.id === id);
+            if (!item) return;
+            editing = { type: "issue", id };
+            openModal("Edit issue", `
+                <div class="form-group"><label for="editChild">Child</label><select id="editChild">${childOptions(item.child_name)}</select></div>
+                <div class="form-group"><label for="editTitle">Title</label><input type="text" id="editTitle" value="${escapeHtml(item.title || "")}" required></div>
+                <div class="form-group"><label for="editDescription">Description</label><textarea id="editDescription" rows="3">${escapeHtml(item.description || "")}</textarea></div>
+                <div class="form-group"><label for="editStatus">Status</label>${choiceHtml("editStatus", ISSUE_STATUSES, item.status || "open")}</div>
+                <div class="form-group"><label for="editStartedOn">Started on</label><input type="date" id="editStartedOn" value="${escapeHtml(String(item.started_on || "").slice(0, 10))}"></div>
+                <button type="submit">Save changes</button>
+                <button type="button" class="btn-ghost" data-action="close-modal" style="margin-top:10px;">Cancel</button>`);
+        }
         function openAgreementEditor(id) {
             const item = agreementsCache.find(row => row.id === id);
             if (!item) return;
             editing = { type: "agreement", id };
             openModal("Edit agreement", `
-                <div class="form-group">
-                    <label for="editChild">Child</label>
-                    <select id="editChild">${childOptions(item.child_name)}</select>
-                </div>
-                <div class="form-group">
-                    <label for="editTitle">Title</label>
-                    <input type="text" id="editTitle" value="${escapeHtml(item.title || "")}" required>
-                </div>
-                <div class="form-group">
-                    <label for="editDetails">Details</label>
-                    <textarea id="editDetails" rows="3">${escapeHtml(item.details || "")}</textarea>
-                </div>
-                <div class="form-group">
-                    <label for="editAgreedOn">Date agreed</label>
-                    <input type="date" id="editAgreedOn" value="${escapeHtml(String(item.agreed_on || "").slice(0, 10))}" required>
-                </div>
-                <div class="form-group">
-                    <label for="editReviewOn">Review date</label>
-                    <input type="date" id="editReviewOn" value="${escapeHtml(item.review_on ? String(item.review_on).slice(0, 10) : "")}">
-                </div>
-                <div class="form-group">
-                    <label for="editStatus">Status</label>
-                    <select id="editStatus">
-                        <option value="active"${item.status === "active" ? " selected" : ""}>Active</option>
-                        <option value="reviewed"${item.status === "reviewed" ? " selected" : ""}>Reviewed</option>
-                        <option value="ended"${item.status === "ended" ? " selected" : ""}>Ended</option>
-                    </select>
-                </div>
+                <div class="form-group"><label for="editChild">Child</label><select id="editChild">${childOptions(item.child_name)}</select></div>
+                <div class="form-group"><label for="editIssue">Issue</label><select id="editIssue"><option value="">Unassigned</option>${issuesForChild(item.child_name).map(issue => `<option value="${issue.id}"${issue.id === item.issue_id ? " selected" : ""}>${escapeHtml(issue.title)}</option>`).join("")}</select></div>
+                <div class="form-group"><label for="editAction">Action</label><input type="text" id="editAction" value="${escapeHtml(item.action || item.title || "")}" required></div>
+                <div class="form-group"><label for="editConsequence">Consequence if breached</label><textarea id="editConsequence" rows="2">${escapeHtml(item.consequence_if_breached || "")}</textarea></div>
+                <div class="form-group"><label for="editAgreedOn">Date agreed</label><input type="date" id="editAgreedOn" value="${escapeHtml(String(item.agreed_on || "").slice(0, 10))}" required></div>
+                <div class="form-group"><label for="editStatus">Status</label>${choiceHtml("editStatus", AGREEMENT_STATUSES, item.status || "active")}</div>
                 <button type="submit">Save changes</button>
-                <button type="button" class="btn-ghost" data-action="close-modal" style="margin-top:10px;">Cancel</button>
-            `);
+                <button type="button" class="btn-ghost" data-action="close-modal" style="margin-top:10px;">Cancel</button>`);
         }
-
         function agreementOptions(child, selected) {
-            const rows = agreementsCache.filter(item => !child || item.child_name === child);
-            return `<option value="">None</option>` + rows.map(item =>
-                `<option value="${item.id}"${item.id === selected ? " selected" : ""}>${escapeHtml(item.title)}</option>`
-            ).join("");
+            return `<option value="">None</option>` + agreementsCache.filter(item => !child || item.child_name === child).map(item =>
+                `<option value="${item.id}"${item.id === selected ? " selected" : ""}>${escapeHtml(item.action || item.title)}</option>`).join("");
         }
-
         function indicatorOptions(child, selected) {
-            const rows = indicatorsCache.filter(item => !child || item.child_name === child);
-            return `<option value="">None</option>` + rows.map(item =>
-                `<option value="${item.id}"${item.id === selected ? " selected" : ""}>${escapeHtml(item.name)}</option>`
-            ).join("");
+            return `<option value="">None</option>` + indicatorsCache.filter(item => !child || item.child_name === child).map(item =>
+                `<option value="${item.id}"${item.id === selected ? " selected" : ""}>${escapeHtml(item.name)}</option>`).join("");
         }
-
         function openIndicatorEditor(id) {
             const item = indicatorsCache.find(row => row.id === id);
             if (!item) return;
             editing = { type: "indicator", id };
             openModal("Edit indicator", `
-                <div class="form-group">
-                    <label for="editChild">Child</label>
-                    <select id="editChild">${childOptions(item.child_name)}</select>
-                </div>
-                <div class="form-group">
-                    <label for="editName">Name</label>
-                    <input type="text" id="editName" value="${escapeHtml(item.name || "")}" required>
-                </div>
-                <div class="form-group">
-                    <label for="editKind">Kind</label>
-                    <select id="editKind">
-                        <option value="behavioural"${item.kind !== "attitudinal" ? " selected" : ""}>Behavioural</option>
-                        <option value="attitudinal"${item.kind === "attitudinal" ? " selected" : ""}>Attitudinal</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="editAgreement">Agreement</label>
-                    <select id="editAgreement">${agreementOptions(item.child_name, item.agreement_id)}</select>
-                </div>
-                <div class="form-group">
-                    <label for="editTarget">Target</label>
-                    <input type="text" id="editTarget" value="${escapeHtml(item.target || "")}">
-                </div>
-                <div class="form-group">
-                    <label for="editDescription">Description</label>
-                    <textarea id="editDescription" rows="3">${escapeHtml(item.description || "")}</textarea>
-                </div>
+                <div class="form-group"><label for="editChild">Child</label><select id="editChild">${childOptions(item.child_name)}</select></div>
+                <div class="form-group"><label for="editIssue">Issue</label><select id="editIssue"><option value="">Unassigned</option>${issuesForChild(item.child_name).map(issue => `<option value="${issue.id}"${issue.id === item.issue_id ? " selected" : ""}>${escapeHtml(issue.title)}</option>`).join("")}</select></div>
+                <div class="form-group"><label for="editName">Name</label><input type="text" id="editName" value="${escapeHtml(item.name || "")}" required></div>
+                <div class="form-group"><label for="editKind">Kind</label>${choiceHtml("editKind", INDICATOR_KINDS, item.kind || "behavioural")}</div>
+                <div class="form-group"><label for="editTarget">Target</label><input type="text" id="editTarget" value="${escapeHtml(item.target || "")}"></div>
+                <div class="form-group"><label for="editDescription">Description</label><textarea id="editDescription" rows="3">${escapeHtml(item.description || "")}</textarea></div>
                 <button type="submit">Save changes</button>
-                <button type="button" class="btn-ghost" data-action="close-modal" style="margin-top:10px;">Cancel</button>
-            `);
+                <button type="button" class="btn-ghost" data-action="close-modal" style="margin-top:10px;">Cancel</button>`);
         }
-
         function openCheckinEditor(id) {
             const item = checkinsCache.find(row => row.id === id);
             if (!item) return;
             editing = { type: "checkin", id };
             openModal("Edit check-in", `
-                <div class="form-group">
-                    <label for="editDate">Date</label>
-                    <input type="date" id="editDate" value="${escapeHtml(String(item.checkin_date || "").slice(0, 10))}" required>
-                </div>
-                <div class="form-group">
-                    <label for="editRating">Rating</label>
-                    <select id="editRating">
-                        ${[1, 2, 3, 4, 5].map(n => `<option value="${n}"${Number(item.rating) === n ? " selected" : ""}>${ratingLabel(n)}</option>`).join("")}
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label for="editNote">Note</label>
-                    <textarea id="editNote" rows="3">${escapeHtml(item.note || "")}</textarea>
-                </div>
+                <div class="form-group"><label for="editDate">Date</label><input type="date" id="editDate" value="${escapeHtml(String(item.checkin_date || "").slice(0, 10))}" required></div>
+                <div class="form-group"><label for="editRating">Rating</label><select id="editRating">${[1,2,3,4,5].map(n => `<option value="${n}"${Number(item.rating) === n ? " selected" : ""}>${ratingLabel(n)}</option>`).join("")}</select></div>
+                <div class="form-group"><label for="editNote">Note</label><textarea id="editNote" rows="3">${escapeHtml(item.note || "")}</textarea></div>
                 <button type="submit">Save changes</button>
-                <button type="button" class="btn-ghost" data-action="close-modal" style="margin-top:10px;">Cancel</button>
-            `);
+                <button type="button" class="btn-ghost" data-action="close-modal" style="margin-top:10px;">Cancel</button>`);
         }
-
         function openBreachEditor(id) {
             const item = breachesCache.find(row => row.id === id);
             if (!item) return;
             editing = { type: "breach", id };
             openModal("Edit breach", `
-                <div class="form-group">
-                    <label for="editChild">Child</label>
-                    <select id="editChild">${childOptions(item.child_name)}</select>
-                </div>
-                <div class="form-group">
-                    <label for="editDate">Date</label>
-                    <input type="date" id="editDate" value="${escapeHtml(String(item.occurred_on || "").slice(0, 10))}" required>
-                </div>
-                <div class="form-group">
-                    <label for="editAgreement">Agreement</label>
-                    <select id="editAgreement">${agreementOptions(item.child_name, item.agreement_id)}</select>
-                </div>
-                <div class="form-group">
-                    <label for="editIndicator">Indicator</label>
-                    <select id="editIndicator">${indicatorOptions(item.child_name, item.indicator_id)}</select>
-                </div>
-                <div class="form-group">
-                    <label for="editWhat">What happened?</label>
-                    <textarea id="editWhat" rows="3" required>${escapeHtml(item.what_happened || "")}</textarea>
-                </div>
-                <div class="form-group">
-                    <label for="editWay">Way forward</label>
-                    <textarea id="editWay" rows="3">${escapeHtml(item.way_forward || "")}</textarea>
-                </div>
-                <div class="form-group">
-                    <label for="editFollowUp">Follow-up agreement</label>
-                    <select id="editFollowUp">${agreementOptions(item.child_name, item.follow_up_agreement_id)}</select>
-                </div>
+                <div class="form-group"><label for="editChild">Child</label><select id="editChild">${childOptions(item.child_name)}</select></div>
+                <div class="form-group"><label for="editIssue">Issue</label><select id="editIssue"><option value="">Unassigned</option>${issuesForChild(item.child_name).map(issue => `<option value="${issue.id}"${issue.id === item.issue_id ? " selected" : ""}>${escapeHtml(issue.title)}</option>`).join("")}</select></div>
+                <div class="form-group"><label for="editDate">Date</label><input type="date" id="editDate" value="${escapeHtml(String(item.occurred_on || "").slice(0, 10))}" required></div>
+                <div class="form-group"><label for="editAgreement">Agreement</label><select id="editAgreement">${agreementOptions(item.child_name, item.agreement_id)}</select></div>
+                <div class="form-group"><label for="editWhat">What happened?</label><textarea id="editWhat" rows="3" required>${escapeHtml(item.what_happened || "")}</textarea></div>
+                <div class="form-group"><label for="editConsequence">Consequence applied</label><textarea id="editConsequence" rows="2">${escapeHtml(item.consequence_applied || "")}</textarea></div>
+                <div class="form-group"><label for="editWay">Way forward</label><textarea id="editWay" rows="3">${escapeHtml(item.way_forward || "")}</textarea></div>
                 <button type="submit">Save changes</button>
-                <button type="button" class="btn-ghost" data-action="close-modal" style="margin-top:10px;">Cancel</button>
-            `);
+                <button type="button" class="btn-ghost" data-action="close-modal" style="margin-top:10px;">Cancel</button>`);
+        }
+        function openChildEditor(id) {
+            const item = childrenCache.find(row => row.id === id);
+            if (!item) return;
+            editing = { type: "child", id };
+            openModal("Rename child", `
+                <div class="form-group"><label for="editName">Name</label><input type="text" id="editName" value="${escapeHtml(item.name)}" required></div>
+                <button type="submit">Save changes</button>
+                <button type="button" class="btn-ghost" data-action="close-modal" style="margin-top:10px;">Cancel</button>`);
+        }
+
+        async function renameChildEverywhere(oldName, newName) {
+            const collections = ["points", "issues", "agreements", "indicators", "breaches"];
+            for (const collection of collections) {
+                const { error } = await store.updateWhere(collection, { child_name: oldName }, { child_name: newName });
+                if (error) return error;
+            }
+            return null;
         }
 
         async function saveEdit(event) {
             event.preventDefault();
             if (!editing || !requireClient()) return;
-
             try {
                 let error = null;
                 if (editing.type === "log") {
                     const points = parseInt(document.getElementById("editPoints").value, 10);
                     const remarks = document.getElementById("editRemarks").value.trim();
                     const dateValue = document.getElementById("editDate").value;
-                    if (Number.isNaN(points) || !remarks || !dateValue) {
-                        setPageMessage("Please fill in child, points, remarks, and date.", true);
-                        return;
-                    }
-                    ({ error } = await store.update("points", editing.id, {
-                        child_name: document.getElementById("editChild").value,
-                        points,
-                        remarks,
-                        created_at: new Date(dateValue).toISOString()
-                    }));
-                } else if (editing.type === "agreement") {
+                    if (Number.isNaN(points) || !remarks || !dateValue) { setPageMessage("Please fill in child, points, remarks, and date.", true); return; }
+                    ({ error } = await store.update("points", editing.id, { child_name: document.getElementById("editChild").value, points, remarks, created_at: new Date(dateValue).toISOString() }));
+                } else if (editing.type === "issue") {
                     const title = document.getElementById("editTitle").value.trim();
-                    if (!title) {
-                        setPageMessage("Please enter a title.", true);
-                        return;
-                    }
-                    ({ error } = await store.update("agreements", editing.id, {
-                        child_name: document.getElementById("editChild").value,
-                        title,
-                        details: document.getElementById("editDetails").value.trim() || null,
-                        agreed_on: document.getElementById("editAgreedOn").value,
-                        review_on: document.getElementById("editReviewOn").value || null,
-                        status: document.getElementById("editStatus").value
-                    }));
+                    const status = readChoice("editStatus");
+                    if (!title || !status) { setPageMessage("Please enter a title and status.", true); return; }
+                    ({ error } = await store.update("issues", editing.id, { child_name: document.getElementById("editChild").value, title, description: document.getElementById("editDescription").value.trim() || null, status, started_on: document.getElementById("editStartedOn").value || todayISO() }));
+                } else if (editing.type === "agreement") {
+                    const action = document.getElementById("editAction").value.trim();
+                    const status = readChoice("editStatus");
+                    if (!action || !status) { setPageMessage("Please enter an action and status.", true); return; }
+                    ({ error } = await store.update("agreements", editing.id, { child_name: document.getElementById("editChild").value, issue_id: optionalId(document.getElementById("editIssue").value), title: action, action, consequence_if_breached: document.getElementById("editConsequence").value.trim() || null, agreed_on: document.getElementById("editAgreedOn").value, status }));
                 } else if (editing.type === "indicator") {
                     const name = document.getElementById("editName").value.trim();
-                    if (!name) {
-                        setPageMessage("Please enter an indicator name.", true);
-                        return;
-                    }
-                    ({ error } = await store.update("indicators", editing.id, {
-                        child_name: document.getElementById("editChild").value,
-                        name,
-                        kind: document.getElementById("editKind").value,
-                        agreement_id: optionalId(document.getElementById("editAgreement").value),
-                        target: document.getElementById("editTarget").value.trim() || null,
-                        description: document.getElementById("editDescription").value.trim() || null
-                    }));
+                    const kind = readChoice("editKind");
+                    if (!name || !kind) { setPageMessage("Please enter a name and kind.", true); return; }
+                    ({ error } = await store.update("indicators", editing.id, { child_name: document.getElementById("editChild").value, issue_id: optionalId(document.getElementById("editIssue").value), name, kind, target: document.getElementById("editTarget").value.trim() || null, description: document.getElementById("editDescription").value.trim() || null }));
                 } else if (editing.type === "checkin") {
-                    ({ error } = await store.update("indicator_checkins", editing.id, {
-                        checkin_date: document.getElementById("editDate").value,
-                        rating: Number(document.getElementById("editRating").value),
-                        note: document.getElementById("editNote").value.trim() || null
-                    }));
+                    ({ error } = await store.update("indicator_checkins", editing.id, { checkin_date: document.getElementById("editDate").value, rating: Number(document.getElementById("editRating").value), note: document.getElementById("editNote").value.trim() || null }));
                 } else if (editing.type === "breach") {
                     const what = document.getElementById("editWhat").value.trim();
-                    if (!what) {
-                        setPageMessage("Please enter what happened.", true);
-                        return;
-                    }
-                    ({ error } = await store.update("breaches", editing.id, {
-                        child_name: document.getElementById("editChild").value,
-                        occurred_on: document.getElementById("editDate").value,
-                        agreement_id: optionalId(document.getElementById("editAgreement").value),
-                        indicator_id: optionalId(document.getElementById("editIndicator").value),
-                        what_happened: what,
-                        way_forward: document.getElementById("editWay").value.trim() || null,
-                        follow_up_agreement_id: optionalId(document.getElementById("editFollowUp").value)
+                    if (!what) { setPageMessage("Please enter what happened.", true); return; }
+                    ({ error } = await store.update("breaches", editing.id, { child_name: document.getElementById("editChild").value, issue_id: optionalId(document.getElementById("editIssue").value), occurred_on: document.getElementById("editDate").value, agreement_id: optionalId(document.getElementById("editAgreement").value), what_happened: what, consequence_applied: document.getElementById("editConsequence").value.trim() || null, way_forward: document.getElementById("editWay").value.trim() || null }));
+                } else if (editing.type === "new-issue") {
+                    const title = document.getElementById("editTitle").value.trim();
+                    const status = readChoice("editStatus") || "open";
+                    if (!title) { setPageMessage("Please enter an issue title.", true); return; }
+                    ({ error } = await store.insert("issues", {
+                        child_name: editing.child,
+                        title,
+                        description: document.getElementById("editDescription").value.trim() || null,
+                        status,
+                        started_on: todayISO(),
+                        sort_order: issuesForChild(editing.child).length + 1
                     }));
+                } else if (editing.type === "child") {
+                    const newName = document.getElementById("editName").value.trim();
+                    const current = childrenCache.find(row => row.id === editing.id);
+                    if (!newName || !current) { setPageMessage("Please enter a name.", true); return; }
+                    ({ error } = await store.update("children", editing.id, { name: newName }));
+                    if (!error && newName !== current.name) error = await renameChildEverywhere(current.name, newName);
                 }
-
-                if (error) {
-                    console.error("Update error:", error);
-                    setPageMessage("Not saved. " + friendlyDbError(), true);
-                    return;
-                }
-
+                if (error) { setPageMessage("Not saved. " + friendlyDbError(), true); return; }
                 const editedType = editing.type;
                 closeModal();
                 setPageMessage("Saved ✅", false);
                 if (editedType === "log") await fetchLogs();
-                else await fetchFamilyData();
+                else {
+                    await fetchChildren();
+                    await fetchFamilyData();
+                    await fetchLogs();
+                }
             } catch (err) {
-                console.error("Unexpected update error:", err);
                 setPageMessage("Not saved. " + friendlyDbError(), true);
             }
         }
@@ -2001,16 +1783,10 @@
             try {
                 const collection = table === "behavior_log" ? "points" : table;
                 const { error } = await store.remove(collection, id);
-                if (error) {
-                    console.error("Delete error:", error);
-                    setPageMessage("Delete failed. " + friendlyDbError(), true);
-                    setStatus("Delete failed. " + friendlyDbError(), true);
-                    return;
-                }
+                if (error) { setPageMessage("Delete failed. " + friendlyDbError(), true); return; }
                 setPageMessage("Deleted.", false);
                 await after();
             } catch (err) {
-                console.error("Unexpected delete error:", err);
                 setPageMessage("Delete failed. " + friendlyDbError(), true);
             }
         }
@@ -2018,84 +1794,80 @@
         async function saveCheckin(indicatorId) {
             if (!requireClient()) return;
             const rating = pendingRatings[indicatorId];
-            if (!rating) {
-                setPageMessage("Choose a rating from 1 to 5 first.", true);
-                return;
-            }
+            if (!rating) { setPageMessage("Choose a rating from 1 to 5 first.", true); return; }
             const noteEl = document.getElementById(`note-${indicatorId}`);
-            const note = noteEl ? noteEl.value.trim() : "";
             try {
-                const { error } = await store.insert("indicator_checkins", {
-                    indicator_id: indicatorId,
-                    checkin_date: todayISO(),
-                    rating,
-                    note: note || null
-                });
-                if (error) {
-                    console.error("Check-in error:", error);
-                    setPageMessage("Not saved. " + friendlyDbError(), true);
-                    return;
-                }
+                const { error } = await store.insert("indicator_checkins", { indicator_id: indicatorId, checkin_date: todayISO(), rating, note: noteEl ? noteEl.value.trim() || null : null });
+                if (error) { setPageMessage("Not saved. " + friendlyDbError(), true); return; }
                 delete pendingRatings[indicatorId];
                 setPageMessage("Check-in saved ✅", false);
                 await fetchFamilyData();
             } catch (err) {
-                console.error("Unexpected check-in error:", err);
                 setPageMessage("Not saved. " + friendlyDbError(), true);
             }
         }
 
-        // ============================
-        // 9. Event wiring
-        // ============================
+        async function moveOrdered(collection, cache, id, direction) {
+            const item = cache.find(row => row.id === id);
+            if (!item) return;
+            const siblings = cache.filter(row => collection === "children" ? true : row.child_name === item.child_name)
+                .slice().sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+            const index = siblings.findIndex(row => row.id === id);
+            const swap = siblings[index + direction];
+            if (!swap) return;
+            await store.update(collection, item.id, { sort_order: swap.sort_order });
+            await store.update(collection, swap.id, { sort_order: item.sort_order });
+        }
 
-        document.querySelectorAll(".tab").forEach(btn => {
-            btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-        });
-
-        document.getElementById("agreementAgreedOn").value = todayISO();
+        document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+        document.getElementById("batchDate").value = todayISO();
         document.getElementById("breachDate").value = todayISO();
-
-        document.getElementById("agreementFilter").addEventListener("change", () => {
-            renderAgreements();
-            renderBreaches();
-        });
-        document.getElementById("showArchived").addEventListener("change", renderAgreements);
+        document.getElementById("agreementFilter").addEventListener("change", () => { openIssueKey = null; renderIssues(); });
+        document.getElementById("showArchived").addEventListener("change", renderIssues);
+        document.getElementById("batchChild").addEventListener("change", renderBatchRows);
         document.getElementById("breachChild").addEventListener("change", refreshBreachSelects);
-        document.getElementById("breachCreateFollowUp").addEventListener("change", function() {
-            document.getElementById("followUpCreateFields").hidden = !this.checked;
-        });
+        document.getElementById("breachIssue").addEventListener("change", refreshBreachSelects);
+        document.getElementById("breachAgreement").addEventListener("change", prefillConsequence);
+        document.getElementById("addBatchRow").addEventListener("click", () => { batchRowCount += 1; renderBatchRows(); });
 
-        document.getElementById("agreementForm").addEventListener("submit", async function(event) {
+        document.getElementById("batchAgreementForm").addEventListener("submit", async function(event) {
             event.preventDefault();
             if (!requireClient()) return;
-            const title = document.getElementById("agreementTitle").value.trim();
-            if (!title) {
-                setPageMessage("Please enter a title.", true);
-                return;
-            }
-            const button = document.getElementById("agreementSubmit");
+            const child = document.getElementById("batchChild").value;
+            const agreedOn = document.getElementById("batchDate").value || todayISO();
+            const rows = [...document.querySelectorAll("#batchRows .batch-row")];
+            const button = document.getElementById("batchSubmit");
             button.disabled = true;
             try {
-                const { error } = await store.insert("agreements", {
-                    child_name: document.getElementById("agreementChild").value,
-                    title,
-                    details: document.getElementById("agreementDetails").value.trim() || null,
-                    agreed_on: document.getElementById("agreementAgreedOn").value || todayISO(),
-                    review_on: document.getElementById("agreementReviewOn").value || null,
-                    status: "active"
-                });
-                if (error) {
-                    console.error("Agreement insert error:", error);
-                    setPageMessage("Not saved. " + friendlyDbError(), true);
-                    return;
+                for (const row of rows) {
+                    const action = row.querySelector("[name=action]").value.trim();
+                    if (!action) { setPageMessage("Each row needs an action.", true); return; }
+                    let issueId = optionalId(row.querySelector("[name=issue]").value);
+                    if (row.querySelector("[name=issue]").value === "__new__") {
+                        const title = row.querySelector("[name=newTitle]").value.trim();
+                        if (!title) { setPageMessage("Please enter a title for the new issue.", true); return; }
+                        const created = await store.insert("issues", { child_name: child, title, status: "open", started_on: agreedOn, sort_order: issuesForChild(child).length + 1 });
+                        if (created.error) { setPageMessage("Not saved. " + friendlyDbError(), true); return; }
+                        issueId = created.data.id;
+                    }
+                    if (!issueId) { setPageMessage("Each row needs an issue.", true); return; }
+                    const { error } = await store.insert("agreements", {
+                        child_name: child,
+                        issue_id: issueId,
+                        title: action,
+                        action,
+                        consequence_if_breached: row.querySelector("[name=consequence]").value.trim() || null,
+                        agreed_on: agreedOn,
+                        status: "active"
+                    });
+                    if (error) { setPageMessage("Not saved. " + friendlyDbError(), true); return; }
                 }
-                this.reset();
-                document.getElementById("agreementAgreedOn").value = todayISO();
-                setPageMessage("Agreement saved ✅", false);
+                batchRowCount = 1;
+                document.getElementById("batchRows").innerHTML = "";
+                renderBatchRows();
+                setPageMessage("Agreements saved ✅", false);
                 await fetchFamilyData();
             } catch (err) {
-                console.error("Unexpected agreement insert error:", err);
                 setPageMessage("Not saved. " + friendlyDbError(), true);
             } finally {
                 button.disabled = false;
@@ -2106,59 +1878,60 @@
             event.preventDefault();
             if (!requireClient()) return;
             const what = document.getElementById("breachWhat").value.trim();
-            if (!what) {
-                setPageMessage("Please enter what happened.", true);
-                return;
-            }
+            if (!what) { setPageMessage("Please enter what happened.", true); return; }
             const button = document.getElementById("breachSubmit");
             button.disabled = true;
             try {
-                let followUpId = optionalId(document.getElementById("breachFollowUp").value);
-                if (document.getElementById("breachCreateFollowUp").checked) {
-                    const title = document.getElementById("followUpTitle").value.trim();
-                    if (!title) {
-                        setPageMessage("Please enter a follow-up agreement title.", true);
-                        return;
-                    }
-                    const created = await store.insert("agreements", {
-                        child_name: document.getElementById("breachChild").value,
-                        title,
-                        details: document.getElementById("followUpDetails").value.trim() || null,
-                        agreed_on: todayISO(),
-                        status: "active"
-                    });
-                    if (created.error) {
-                        console.error("Follow-up agreement error:", created.error);
-                        setPageMessage("Not saved. " + friendlyDbError(), true);
-                        return;
-                    }
-                    followUpId = created.data.id;
-                }
-
                 const { error } = await store.insert("breaches", {
                     child_name: document.getElementById("breachChild").value,
                     occurred_on: document.getElementById("breachDate").value || todayISO(),
+                    issue_id: optionalId(document.getElementById("breachIssue").value),
                     agreement_id: optionalId(document.getElementById("breachAgreement").value),
                     indicator_id: optionalId(document.getElementById("breachIndicator").value),
                     what_happened: what,
-                    way_forward: document.getElementById("breachWay").value.trim() || null,
-                    follow_up_agreement_id: followUpId
+                    consequence_applied: document.getElementById("breachConsequence").value.trim() || null,
+                    way_forward: document.getElementById("breachWay").value.trim() || null
                 });
-                if (error) {
-                    console.error("Breach insert error:", error);
-                    setPageMessage("Not saved. " + friendlyDbError(), true);
-                    return;
-                }
+                if (error) { setPageMessage("Not saved. " + friendlyDbError(), true); return; }
                 this.reset();
                 document.getElementById("breachDate").value = todayISO();
-                document.getElementById("followUpCreateFields").hidden = true;
+                fillChildSelects();
                 setPageMessage("Breach saved ✅", false);
                 await fetchFamilyData();
             } catch (err) {
-                console.error("Unexpected breach insert error:", err);
                 setPageMessage("Not saved. " + friendlyDbError(), true);
             } finally {
                 button.disabled = false;
+            }
+        });
+
+        document.getElementById("childForm").addEventListener("submit", async function(event) {
+            event.preventDefault();
+            if (!requireClient()) return;
+            const name = document.getElementById("newChildName").value.trim();
+            if (!name) return;
+            const { error } = await store.insert("children", { name, sort_order: childrenCache.length + 1, archived: false });
+            if (error) { setPageMessage("Not saved. " + friendlyDbError(), true); return; }
+            this.reset();
+            setPageMessage("Child saved ✅", false);
+            await fetchChildren();
+            await fetchLogs();
+        });
+
+        document.body.addEventListener("change", function(event) {
+            const select = event.target.closest("select[data-other], select[name=kind], select[name=issue]");
+            if (!select) return;
+            if (select.dataset.other) {
+                const other = document.getElementById(select.dataset.other);
+                if (other) other.hidden = select.value !== "__other__";
+            }
+            if (select.name === "kind") {
+                const other = select.parentElement.querySelector("[name=kindOther]");
+                if (other) other.hidden = select.value !== "__other__";
+            }
+            if (select.name === "issue") {
+                const other = select.parentElement.querySelector("[name=newTitle]");
+                if (other) other.hidden = select.value !== "__new__";
             }
         });
 
@@ -2168,31 +1941,20 @@
             event.preventDefault();
             if (!requireClient()) return;
             const name = indicatorForm.elements.name.value.trim();
-            if (!name) {
-                setPageMessage("Please enter an indicator name.", true);
-                return;
-            }
-            try {
-                const { error } = await store.insert("indicators", {
-                    child_name: indicatorForm.dataset.child,
-                    agreement_id: Number(indicatorForm.dataset.agreementId),
-                    name,
-                    kind: indicatorForm.elements.kind.value,
-                    target: indicatorForm.elements.target.value.trim() || null,
-                    description: indicatorForm.elements.description.value.trim() || null,
-                    archived: false
-                });
-                if (error) {
-                    console.error("Indicator insert error:", error);
-                    setPageMessage("Not saved. " + friendlyDbError(), true);
-                    return;
-                }
-                setPageMessage("Indicator saved ✅", false);
-                await fetchFamilyData();
-            } catch (err) {
-                console.error("Unexpected indicator insert error:", err);
-                setPageMessage("Not saved. " + friendlyDbError(), true);
-            }
+            let kind = indicatorForm.elements.kind.value;
+            if (kind === "__other__") kind = indicatorForm.elements.kindOther.value.trim();
+            if (!name || !kind) { setPageMessage("Please enter an indicator name and kind.", true); return; }
+            const { error } = await store.insert("indicators", {
+                child_name: indicatorForm.dataset.child,
+                issue_id: optionalId(indicatorForm.dataset.issueId),
+                name, kind,
+                target: indicatorForm.elements.target.value.trim() || null,
+                description: indicatorForm.elements.description.value.trim() || null,
+                archived: false
+            });
+            if (error) { setPageMessage("Not saved. " + friendlyDbError(), true); return; }
+            setPageMessage("Indicator saved ✅", false);
+            await fetchFamilyData();
         });
 
         document.body.addEventListener("click", async function(event) {
@@ -2200,99 +1962,78 @@
             if (!btn) return;
             const action = btn.dataset.action;
             const id = Number(btn.dataset.id);
-
-            if (action === "close-modal") {
-                closeModal();
-                return;
-            }
+            if (action === "close-modal") { closeModal(); return; }
             if (action === "edit-log") openLogEditor(id);
-            if (action === "delete-log") {
-                await deleteRecord("behavior_log", id, "Delete this points log? This cannot be undone.", fetchLogs);
-            }
+            if (action === "delete-log") await deleteRecord("points", id, "Delete this points log? This cannot be undone.", fetchLogs);
+            if (action === "open-issue") { openIssueKey = id; renderIssues(); }
+            if (action === "open-unassigned") { openIssueKey = "unassigned:" + btn.dataset.child; renderIssues(); }
+            if (action === "close-issue") { openIssueKey = null; renderIssues(); }
+            if (action === "add-issue") openNewIssue(btn.dataset.child);
+            if (action === "edit-issue") openIssueEditor(id);
+            if (action === "delete-issue") await deleteRecord("issues", id, "Delete this issue? Linked records will become unassigned.", fetchFamilyData);
+            if (action === "issue-up") { await moveOrdered("issues", issuesCache, id, -1); await fetchFamilyData(); }
+            if (action === "issue-down") { await moveOrdered("issues", issuesCache, id, 1); await fetchFamilyData(); }
             if (action === "edit-agreement") openAgreementEditor(id);
-            if (action === "delete-agreement") {
-                await deleteRecord("agreements", id, "Delete this agreement? Linked indicators and breaches will be unlinked.", fetchFamilyData);
-            }
+            if (action === "delete-agreement") await deleteRecord("agreements", id, "Delete this agreement? Linked indicators and breaches will be unlinked.", fetchFamilyData);
             if (action === "edit-indicator") openIndicatorEditor(id);
             if (action === "archive-indicator") {
-                if (!requireClient()) return;
                 const item = indicatorsCache.find(row => row.id === id);
                 if (!item) return;
-                try {
-                    const { error } = await store.update("indicators", id, { archived: !item.archived });
-                    if (error) {
-                        setPageMessage("Not saved. " + friendlyDbError(), true);
-                        return;
-                    }
-                    await fetchFamilyData();
-                } catch (err) {
-                    setPageMessage("Not saved. " + friendlyDbError(), true);
-                }
+                await store.update("indicators", id, { archived: !item.archived });
+                await fetchFamilyData();
             }
-            if (action === "delete-indicator") {
-                await deleteRecord("indicators", id, "Delete this indicator and its check-ins? This cannot be undone.", fetchFamilyData);
-            }
+            if (action === "delete-indicator") await deleteRecord("indicators", id, "Delete this indicator and its check-ins? This cannot be undone.", fetchFamilyData);
             if (action === "pick-rating") {
                 pendingRatings[id] = Number(btn.dataset.rating);
                 const row = btn.parentElement;
-                if (row) {
-                    row.querySelectorAll(".rating-btn").forEach(ratingBtn => {
-                        ratingBtn.classList.toggle("selected", Number(ratingBtn.dataset.rating) === pendingRatings[id]);
-                    });
-                }
+                if (row) row.querySelectorAll(".rating-btn").forEach(ratingBtn => ratingBtn.classList.toggle("selected", Number(ratingBtn.dataset.rating) === pendingRatings[id]));
             }
             if (action === "save-checkin") await saveCheckin(id);
             if (action === "edit-checkin") openCheckinEditor(id);
-            if (action === "delete-checkin") {
-                await deleteRecord("indicator_checkins", id, "Delete this check-in? This cannot be undone.", fetchFamilyData);
-            }
+            if (action === "delete-checkin") await deleteRecord("indicator_checkins", id, "Delete this check-in? This cannot be undone.", fetchFamilyData);
             if (action === "edit-breach") openBreachEditor(id);
-            if (action === "delete-breach") {
-                await deleteRecord("breaches", id, "Delete this breach record? This cannot be undone.", fetchFamilyData);
+            if (action === "delete-breach") await deleteRecord("breaches", id, "Delete this breach record? This cannot be undone.", fetchFamilyData);
+            if (action === "edit-child") openChildEditor(id);
+            if (action === "archive-child") {
+                const item = childrenCache.find(row => row.id === id);
+                if (!item) return;
+                await store.update("children", id, { archived: !item.archived });
+                await fetchChildren();
+                await fetchLogs();
+                await fetchFamilyData();
             }
+            if (action === "delete-child") await deleteRecord("children", id, "Delete this child from the list? Existing records will keep the old name.", async () => { await fetchChildren(); await fetchLogs(); await fetchFamilyData(); });
+            if (action === "child-up") { await moveOrdered("children", childrenCache, id, -1); await fetchChildren(); await fetchLogs(); }
+            if (action === "child-down") { await moveOrdered("children", childrenCache, id, 1); await fetchChildren(); await fetchLogs(); }
+            if (action === "remove-batch-row") { batchRowCount = Math.max(1, batchRowCount - 1); renderBatchRows(); }
         });
+
+        function openNewIssue(child) {
+            editing = { type: "new-issue", child };
+            openModal("Add issue", `
+                <div class="form-group"><label for="editTitle">Title</label><input type="text" id="editTitle" required></div>
+                <div class="form-group"><label for="editDescription">Description</label><textarea id="editDescription" rows="3"></textarea></div>
+                <div class="form-group"><label for="editStatus">Status</label>${choiceHtml("editStatus", ISSUE_STATUSES, "open")}</div>
+                <button type="submit">Save issue</button>
+                <button type="button" class="btn-ghost" data-action="close-modal" style="margin-top:10px;">Cancel</button>`);
+        }
 
         editForm.addEventListener("submit", saveEdit);
-        editModal.addEventListener("click", function(event) {
-            if (event.target === editModal) closeModal();
+        editModal.addEventListener("click", function(event) { if (event.target === editModal) closeModal(); });
+        editForm.addEventListener("change", function(event) {
+            const select = event.target.closest("select[data-other]");
+            if (!select) return;
+            const other = document.getElementById(select.dataset.other);
+            if (other) other.hidden = select.value !== "__other__";
         });
-
-        // ============================
-        // 10. Load Logs on Page Load
-        // ============================
-
-        // Load the Supabase library without blocking the page. If the CDN is slow,
-        // blocked, or offline, give up after 10 seconds and show a message instead
-        // of leaving the page blank or stuck on "Loading logs...".
-        function loadSupabaseLibrary() {
-            return new Promise(resolve => {
-                const script = document.createElement("script");
-                let done = false;
-                const finish = ok => {
-                    if (done) return;
-                    done = true;
-                    clearTimeout(timer);
-                    resolve(ok);
-                };
-                const timer = setTimeout(() => finish(false), 10000);
-                script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0";
-                script.async = true;
-                script.onload = () => finish(!!window.supabase);
-                script.onerror = () => finish(false);
-                document.head.appendChild(script);
-            });
-        }
 
         async function checkSchemaVersion() {
             const notice = document.getElementById("schemaNotice");
             notice.hidden = true;
-            notice.textContent = "";
             if (!supabaseClient) return;
             try {
                 const { data, error } = await store.getMeta("schema_version");
-                if (error || !data || data.value === undefined || data.value === null || data.value === "") {
-                    return;
-                }
+                if (error || !data || !data.value) return;
                 const dbVersion = Number(data.value);
                 if (Number.isFinite(dbVersion) && dbVersion > APP_SCHEMA_VERSION) {
                     notice.textContent = "This app is older than the saved data format. Please refresh the page to load the latest version.";
@@ -2320,33 +2061,25 @@
             const button = document.getElementById("exportButton");
             button.disabled = true;
             try {
-                const [points, agreements, indicators, checkins, breaches] = await Promise.all([
+                const [children, points, issues, agreements, indicators, checkins, breaches] = await Promise.all([
+                    store.list("children", { orderBy: "id", ascending: true }),
                     store.list("points", { orderBy: "id", ascending: true }),
+                    store.list("issues", { orderBy: "id", ascending: true }),
                     store.list("agreements", { orderBy: "id", ascending: true }),
                     store.list("indicators", { orderBy: "id", ascending: true }),
                     store.list("indicator_checkins", { orderBy: "id", ascending: true }),
                     store.list("breaches", { orderBy: "id", ascending: true })
                 ]);
-                const firstError = points.error || agreements.error || indicators.error || checkins.error || breaches.error;
-                if (firstError) {
-                    setPageMessage("Export failed. " + friendlyDbError(), true);
-                    return;
-                }
+                const firstError = children.error || points.error || issues.error || agreements.error || indicators.error || checkins.error || breaches.error;
+                if (firstError) { setPageMessage("Export failed. " + friendlyDbError(), true); return; }
                 downloadJson(`home-management-backup-${todayISO()}.json`, {
                     app: "home-management",
                     schema_version: APP_SCHEMA_VERSION,
                     exported_at: new Date().toISOString(),
-                    data: {
-                        points: points.data,
-                        agreements: agreements.data,
-                        indicators: indicators.data,
-                        indicator_checkins: checkins.data,
-                        breaches: breaches.data
-                    }
+                    data: { children: children.data, points: points.data, issues: issues.data, agreements: agreements.data, indicators: indicators.data, indicator_checkins: checkins.data, breaches: breaches.data }
                 });
                 setPageMessage("Backup downloaded ✅", false);
             } catch (err) {
-                console.error("Export error:", err);
                 setPageMessage("Export failed. " + friendlyDbError(), true);
             } finally {
                 button.disabled = false;
@@ -2355,15 +2088,13 @@
 
         function parseBackupFile(raw) {
             const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) {
-                return { points: parsed, agreements: [], indicators: [], indicator_checkins: [], breaches: [] };
-            }
+            if (Array.isArray(parsed)) return { children: [], points: parsed, issues: [], agreements: [], indicators: [], indicator_checkins: [], breaches: [] };
             const data = parsed && parsed.data && typeof parsed.data === "object" ? parsed.data : parsed;
-            const points = Array.isArray(data.points)
-                ? data.points
-                : (Array.isArray(data.behavior_log) ? data.behavior_log : []);
+            const points = Array.isArray(data.points) ? data.points : (Array.isArray(data.behavior_log) ? data.behavior_log : []);
             return {
+                children: Array.isArray(data.children) ? data.children : [],
                 points,
+                issues: Array.isArray(data.issues) ? data.issues : [],
                 agreements: Array.isArray(data.agreements) ? data.agreements : [],
                 indicators: Array.isArray(data.indicators) ? data.indicators : [],
                 indicator_checkins: Array.isArray(data.indicator_checkins) ? data.indicator_checkins : [],
@@ -2375,38 +2106,40 @@
             if (!requireClient()) return;
             const input = document.getElementById("importFile");
             const file = input.files && input.files[0];
-            if (!file) {
-                setPageMessage("Choose a backup file first.", true);
-                return;
-            }
+            if (!file) { setPageMessage("Choose a backup file first.", true); return; }
             if (!confirm("Import this backup? Rows with the same id will be updated.")) return;
-
             const button = document.getElementById("importButton");
             button.disabled = true;
             try {
                 const backup = parseBackupFile(await file.text());
-                const steps = [
-                    ["agreements", backup.agreements],
-                    ["indicators", backup.indicators],
-                    ["indicator_checkins", backup.indicator_checkins],
-                    ["breaches", backup.breaches],
-                    ["points", backup.points]
-                ];
-                for (const [collection, rows] of steps) {
-                    const withIds = rows.filter(row => row && row.id !== undefined && row.id !== null);
-                    const { error } = await store.upsert(collection, withIds);
-                    if (error) {
-                        console.error("Import error:", collection, error);
-                        setPageMessage("Import failed. " + friendlyDbError(), true);
-                        return;
+                if (backup.children.length) {
+                    const { error } = await store.upsert("children", backup.children.filter(row => row && row.id != null));
+                    if (error) { setPageMessage("Import failed. " + friendlyDbError(), true); return; }
+                } else {
+                    const names = new Set();
+                    [...backup.points, ...backup.issues, ...backup.agreements, ...backup.indicators, ...backup.breaches].forEach(row => {
+                        if (row && row.child_name) names.add(row.child_name);
+                    });
+                    await fetchChildren();
+                    let order = childrenCache.length;
+                    for (const name of names) {
+                        if (!childrenCache.some(child => child.name === name)) {
+                            order += 1;
+                            await store.insert("children", { name, sort_order: order, archived: false });
+                        }
                     }
+                }
+                const steps = [["issues", backup.issues], ["agreements", backup.agreements], ["indicators", backup.indicators], ["indicator_checkins", backup.indicator_checkins], ["breaches", backup.breaches], ["points", backup.points]];
+                for (const [collection, rows] of steps) {
+                    const { error } = await store.upsert(collection, rows.filter(row => row && row.id != null));
+                    if (error) { setPageMessage("Import failed. " + friendlyDbError(), true); return; }
                 }
                 input.value = "";
                 setPageMessage("Backup imported ✅", false);
+                await fetchChildren();
                 await fetchLogs();
                 await fetchFamilyData();
             } catch (err) {
-                console.error("Unexpected import error:", err);
                 setPageMessage("Import failed. That file could not be read as a backup.", true);
             } finally {
                 button.disabled = false;
@@ -2416,12 +2149,43 @@
         document.getElementById("exportButton").addEventListener("click", exportAllData);
         document.getElementById("importButton").addEventListener("click", importBackup);
 
+        window.addEventListener("beforeinstallprompt", event => {
+            event.preventDefault();
+            deferredInstall = event;
+            document.getElementById("installButton").hidden = false;
+        });
+        document.getElementById("installButton").addEventListener("click", async function() {
+            if (!deferredInstall) return;
+            deferredInstall.prompt();
+            await deferredInstall.userChoice;
+            deferredInstall = null;
+            this.hidden = true;
+        });
+
+        function loadSupabaseLibrary() {
+            return new Promise(resolve => {
+                const script = document.createElement("script");
+                let done = false;
+                const finish = ok => { if (done) return; done = true; clearTimeout(timer); resolve(ok); };
+                const timer = setTimeout(() => finish(false), 10000);
+                script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0";
+                script.async = true;
+                script.onload = () => finish(!!window.supabase);
+                script.onerror = () => finish(false);
+                document.head.appendChild(script);
+            });
+        }
+
         async function start() {
             logsList.innerHTML = "Loading logs...";
             renderEmptyScoreboard();
+            if ("serviceWorker" in navigator) {
+                navigator.serviceWorker.register("./sw.js").catch(err => console.error("Service worker registration failed.", err));
+            }
             await loadSupabaseLibrary();
             initSupabase();
             checkSchemaVersion();
+            await fetchChildren();
             fetchLogs();
             fetchFamilyData();
         }
