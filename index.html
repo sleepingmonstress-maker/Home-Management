@@ -613,11 +613,8 @@
         .issue-card { cursor: pointer; }
         .batch-row { padding: 12px; border-radius: 18px; background: #f7f7fb; margin-bottom: 10px; }
         .install-button { margin-top: 14px; position: relative; z-index: 1; }
-        .overview-row { display: grid; grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); gap: 8px; padding: 10px 0; border-bottom: 1px solid #ededf5; font-size: 14px; }
-        .overview-head { font-weight: 850; color: #5a27d9; }
-        @media (max-width: 560px) {
-            .overview-row { grid-template-columns: 1fr 1fr; }
-        }
+        .overview-card { padding: 12px 0; border-bottom: 1px solid #ededf5; }
+        .overview-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     </style>
 </head>
 
@@ -1525,16 +1522,19 @@
                 const rows = issuesForChild(child.name).map(issue => {
                     const stats = issueStats(issue.id, child.name);
                     const trend = latestIssueTrend(issue.id);
-                    return `<div class="overview-row">
-                        <div><strong>${escapeHtml(issue.title)}</strong><div class="muted">${escapeHtml(issue.status)}</div></div>
-                        <div>${stats.agreements} agreements</div>
-                        <div>${stats.recent} / 30 days</div>
-                        <div>${stats.total} total</div>
-                        <div class="trend ${trend.cls}">${trend.arrow}</div>
+                    return `<div class="overview-card">
+                        <div class="progress-head">
+                            <div><strong>${escapeHtml(issue.title)}</strong><div class="muted">${escapeHtml(issue.status)}</div></div>
+                            <div class="trend ${trend.cls}">${trend.arrow}</div>
+                        </div>
+                        <div class="overview-meta">
+                            <span class="pill">${stats.agreements} agreement${stats.agreements === 1 ? "" : "s"}</span>
+                            <span class="pill">${stats.recent} breach${stats.recent === 1 ? "" : "es"} / 30 days</span>
+                            <span class="pill">${stats.total} total</span>
+                        </div>
                     </div>`;
                 }).join("");
                 return `<div class="record-card"><h3>${escapeHtml(child.name)}</h3>
-                    <div class="overview-row overview-head"><div>Issue</div><div>Agreements</div><div>30 days</div><div>Total</div><div>Trend</div></div>
                     ${rows || `<div class="empty-state">No issues yet.</div>`}</div>`;
             }).join("");
 
