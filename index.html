@@ -6,7 +6,6 @@
     <title>Family Points Tracker</title>
 
     <!-- Supabase Library: include this ONCE only -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <style>
         * {
@@ -309,6 +308,14 @@
             color: #686879;
         }
 
+        .status-ok {
+            color: #087a38;
+            font-weight: 800;
+            background: #e5ffef;
+            padding: 12px 14px;
+            border-radius: 16px;
+        }
+
         .error {
             color: #b3133b;
             font-weight: 800;
@@ -374,6 +381,7 @@
                 </div>
 
                 <button id="submitButton" type="submit">🚀 Submit Log</button>
+                <p id="statusMessage" role="status" aria-live="polite" hidden style="margin: 14px 0 0;"></p>
             </form>
         </section>
 
@@ -412,13 +420,42 @@
 
         let supabaseClient = null;
 
-        if (!window.supabase) {
-            console.error("Supabase library did not load. Check whether the CDN script is blocked.");
-        } else {
+        // Give up on a database request after 12 seconds instead of waiting forever.
+        const REQUEST_TIMEOUT_MS = 12000;
+
+        function fetchWithTimeout(input, init = {}) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+            const outer = init.signal;
+            if (outer) {
+                if (outer.aborted) controller.abort();
+                else outer.addEventListener("abort", () => controller.abort(), { once: true });
+            }
+            return fetch(input, { ...init, signal: controller.signal })
+                .finally(() => clearTimeout(timer));
+        }
+
+        function initSupabase() {
+            if (!window.supabase) {
+                console.error("Supabase library did not load. Check whether the CDN script is blocked.");
+                return;
+            }
             supabaseClient = window.supabase.createClient(
                 SUPABASE_URL,
-                SUPABASE_KEY
+                SUPABASE_KEY,
+                { global: { fetch: fetchWithTimeout } }
             );
+        }
+
+        function friendlyDbError() {
+            return "Could not reach the points database. It may be paused or your connection may be offline. Your saved logs are not deleted. Please try again later.";
+        }
+
+        function setStatus(message, isError) {
+            const el = document.getElementById("statusMessage");
+            el.textContent = message || "";
+            el.className = message ? (isError ? "error" : "status-ok") : "";
+            el.hidden = !message;
         }
 
         // ============================
@@ -475,12 +512,16 @@
         // 4. Fetch Logs
         // ============================
 
+        let hasLoadedOnce = false;
+
         async function fetchLogs() {
-            logsList.innerHTML = "Loading logs...";
-            renderEmptyScoreboard();
+            if (!hasLoadedOnce) {
+                logsList.innerHTML = "Loading logs...";
+                renderEmptyScoreboard();
+            }
 
             if (!supabaseClient) {
-                showError("Supabase is not connected. Check your Supabase script and key.", null);
+                showError("Could not load the app's database library. Check your internet connection and reload.", null);
                 return;
             }
 
@@ -491,7 +532,9 @@
                     .order("created_at", { ascending: false });
 
                 if (error) {
-                    showError("Error loading logs. Check the Console for details.", error);
+                    console.error("Error loading logs.", error);
+                    if (!hasLoadedOnce) logsList.innerHTML = `<p class="error">${friendlyDbError()}</p>`;
+                    setStatus(friendlyDbError(), true);
                     return;
                 }
 
@@ -544,6 +587,7 @@
                     </div>
                 `;
 
+                hasLoadedOnce = true;
                 logsList.innerHTML = logsHtml || `
                     <div class="empty-state">
                         No moments logged yet. Start the quest above ✨
@@ -551,7 +595,9 @@
                 `;
 
             } catch (err) {
-                showError("Unexpected JavaScript error while loading logs.", err);
+                console.error("Unexpected JavaScript error while loading logs.", err);
+                if (!hasLoadedOnce) logsList.innerHTML = `<p class="error">${friendlyDbError()}</p>`;
+                setStatus(friendlyDbError(), true);
             }
         }
 
@@ -563,7 +609,7 @@
             event.preventDefault();
 
             if (!supabaseClient) {
-                alert("Supabase is not connected. Check your setup.");
+                setStatus("Could not load the app's database library. Check your internet connection and reload.", true);
                 return;
             }
 
@@ -572,15 +618,16 @@
             const remarks = document.getElementById("remarks").value.trim();
 
             if (Number.isNaN(points)) {
-                alert("Please enter a valid number of points.");
+                setStatus("Please enter a valid number of points.", true);
                 return;
             }
 
             if (!remarks) {
-                alert("Please enter what happened.");
+                setStatus("Please enter what happened.", true);
                 return;
             }
 
+            setStatus("", false);
             submitButton.disabled = true;
             submitButton.textContent = "Saving...";
 
@@ -597,16 +644,17 @@
 
                 if (error) {
                     console.error("Insert error:", error);
-                    alert("Failed to log event. Check the Console for details.");
+                    setStatus("Not saved. " + friendlyDbError(), true);
                     return;
                 }
 
                 form.reset();
+                setStatus("Saved ✅", false);
                 await fetchLogs();
 
             } catch (err) {
                 console.error("Unexpected insert error:", err);
-                alert("Unexpected error. Check the Console for details.");
+                setStatus("Not saved. " + friendlyDbError(), true);
 
             } finally {
                 submitButton.disabled = false;
@@ -620,7 +668,7 @@
 
         resetButton.addEventListener("click", async function() {
             if (!supabaseClient) {
-                alert("Supabase is not connected. Check your setup.");
+                setStatus("Could not load the app's database library. Check your internet connection and reload.", true);
                 return;
             }
 
@@ -643,7 +691,7 @@
 
                 if (error) {
                     console.error("Reset error:", error);
-                    alert("Failed to reset logs. Check the Console for details.");
+                    setStatus("Reset failed. " + friendlyDbError(), true);
                     return;
                 }
 
@@ -651,7 +699,7 @@
 
             } catch (err) {
                 console.error("Unexpected reset error:", err);
-                alert("Unexpected error while resetting. Check the Console for details.");
+                setStatus("Reset failed. " + friendlyDbError(), true);
 
             } finally {
                 resetButton.disabled = false;
@@ -663,7 +711,37 @@
         // 7. Load Logs on Page Load
         // ============================
 
-        fetchLogs();
+        // Load the Supabase library without blocking the page. If the CDN is slow,
+        // blocked, or offline, give up after 10 seconds and show a message instead
+        // of leaving the page blank or stuck on "Loading logs...".
+        function loadSupabaseLibrary() {
+            return new Promise(resolve => {
+                const script = document.createElement("script");
+                let done = false;
+                const finish = ok => {
+                    if (done) return;
+                    done = true;
+                    clearTimeout(timer);
+                    resolve(ok);
+                };
+                const timer = setTimeout(() => finish(false), 10000);
+                script.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0";
+                script.async = true;
+                script.onload = () => finish(!!window.supabase);
+                script.onerror = () => finish(false);
+                document.head.appendChild(script);
+            });
+        }
+
+        async function start() {
+            logsList.innerHTML = "Loading logs...";
+            renderEmptyScoreboard();
+            await loadSupabaseLibrary();
+            initSupabase();
+            fetchLogs();
+        }
+
+        start();
     </script>
 
 </body>
