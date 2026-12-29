@@ -10,15 +10,17 @@ This app stores data in Postgres tables named with the `hm_` prefix.
 4. Update `/db/schema.sql` so it always matches the current schema.
 5. The app must keep working if a row is missing a new column or has extra unknown fields.
 
-`hm_meta.schema_version` is currently `2`. The app constant `APP_SCHEMA_VERSION` must match that number. If the database is newer than the app, the page asks the parent to refresh.
+`hm_meta.schema_version` is currently `3`. The app constant `APP_SCHEMA_VERSION` must match that number. If the database is newer than the app, the page asks the parent to refresh.
 
 ## Files
 
 - `schema.sql` — current full schema
-- `migrations/001_initial.sql` — current `hm_*` tables and `hm_meta` (`schema_version` 2)
+- `migrations/001_initial.sql` — earlier `hm_*` tables and `hm_meta`
 - `migrations/002_hm_prefix.sql` — rename from the old unprefixed names, add `hm_meta`, keep a `behavior_log` view for the old live app
+- `migrations/003_issues.sql` — add `hm_issues` and issue fields on agreements, indicators, and breaches
+- `migrations/004_children.sql` — add `hm_children` so the parent can manage the child list in the app
 
-The live database has already had `002` applied. Do not re-run rename statements against production unless you are restoring an old copy.
+The live database has already applied `002`, `003`, and the `hm_children` table. Do not re-run rename statements against production unless you are restoring an old copy.
 
 ## Moving off Supabase
 
